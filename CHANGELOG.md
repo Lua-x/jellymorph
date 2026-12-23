@@ -8,7 +8,7 @@ A picker wheel for evenings when nobody can decide.
 
 ### New
 
-- **Picker wheel**, the new entry "Random" in the navigation of every theme: choose the libraries that take part, or leave it at all of them, and spin. Twelve random titles are on the wheel, taken from the libraries in turn, so a small library gets the same share as a big one. The title it stops at shows its poster, facts and overview, ready to play; "Other titles" fills the wheel anew. It works with mouse, touch, keyboard and remote control, and with reduced motion the title shows at once. Like every navigation entry it can be moved or hidden under _Settings → Arrangement_.
+- **Picker wheel**, the new entry "Random" in the navigation of every theme: choose the libraries that take part, or leave it at all of them, and spin. Every spin draws from all of their titles, each with the same chance, and brings other names onto the wheel, 24 at a time. "Unwatched only" leaves out what you have already watched and stays on for the next time. The title the wheel stops at shows its poster, facts and overview, ready to play. It works with mouse, touch, keyboard and remote control, and with reduced motion the title shows at once. Like every navigation entry it can be moved or hidden under _Settings → Arrangement_.
 - For theme authors: the new slot `PickerPage`. Classic's wheel takes the colors of every theme, plugins included; the optional token `--wheel-tint` colors its segments.
 
 ### Fixed

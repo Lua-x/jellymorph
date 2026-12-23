@@ -16,6 +16,7 @@ describe('settings schema', () => {
     language: 'en' as const,
     trailerPreview: true,
     uiSounds: true,
+    pickerUnwatched: true,
   };
 
   it('round-trips through DisplayPreferences custom prefs', () => {

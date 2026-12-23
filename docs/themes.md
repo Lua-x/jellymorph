@@ -103,7 +103,7 @@ A theme does not have to provide any slot. Whatever is missing comes from Classi
 | `LibraryPage`                                       | Library, genre, collection, person (virtualized grid)                   |
 | `ItemDetailPage`, `SeriesPage`                      | Detail pages for movies, episodes and series                            |
 | `SearchPage`, `FavoritesPage`                       | Search and favorites                                                    |
-| `PickerPage`                                        | The picker wheel: which libraries take part, the wheel, the drawn title |
+| `PickerPage`                                        | The picker wheel: libraries, unwatched only, the wheel, the drawn title |
 | `SettingsPage`                                      | Settings with theme picker and live preview                             |
 | `PlayerOverlay`, `ResumePrompt`                     | Everything above the video and the question "Resume or restart?"        |
 | `Toast`, `LoadingState`, `EmptyState`, `ErrorState` | Feedback and states                                                     |

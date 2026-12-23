@@ -24,6 +24,8 @@ export interface UserSettings {
   trailerPreview: boolean;
   /** Interface sounds of themes that have them (off by default). */
   uiSounds: boolean;
+  /** The picker wheel leaves out what has been watched. */
+  pickerUnwatched: boolean;
   /** The user's own arrangement of lists (phase 14); lists not in it follow the defaults. */
   layout: Layout;
 }
@@ -40,6 +42,7 @@ export function defaultUserSettings(theme: ThemeId): UserSettings {
     motion: 'system',
     trailerPreview: false,
     uiSounds: false,
+    pickerUnwatched: false,
     layout: {},
   };
 }
@@ -58,6 +61,7 @@ export function parseUserSettings(raw: unknown): Partial<UserSettings> {
   if (includes(MOTION_PREFERENCES, value.motion)) result.motion = value.motion;
   if (typeof value.trailerPreview === 'boolean') result.trailerPreview = value.trailerPreview;
   if (typeof value.uiSounds === 'boolean') result.uiSounds = value.uiSounds;
+  if (typeof value.pickerUnwatched === 'boolean') result.pickerUnwatched = value.pickerUnwatched;
   if (typeof value.layout === 'object' && value.layout !== null)
     result.layout = parseLayout(value.layout);
   return result;
@@ -76,6 +80,7 @@ export function toCustomPrefs(settings: UserSettings): Record<string, string> {
     [`${PREFIX}motion`]: settings.motion,
     [`${PREFIX}trailerPreview`]: String(settings.trailerPreview),
     [`${PREFIX}uiSounds`]: String(settings.uiSounds),
+    [`${PREFIX}pickerUnwatched`]: String(settings.pickerUnwatched),
     [`${PREFIX}layout`]: layoutToJson(settings.layout),
   };
 }
@@ -101,6 +106,7 @@ export function fromCustomPrefs(
     // jellymorph.trailerAutoplay (up to 1.4.0, on by default) is deliberately not read.
     trailerPreview: flag('trailerPreview'),
     uiSounds: flag('uiSounds'),
+    pickerUnwatched: flag('pickerUnwatched'),
     // Saved before arrangements existed: no value, so the defaults stay.
     layout: prefs[`${PREFIX}layout`] == null ? undefined : layoutFromJson(prefs[`${PREFIX}layout`]),
   });

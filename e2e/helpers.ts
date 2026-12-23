@@ -70,7 +70,10 @@ export interface DemoItem {
 }
 
 /** Asks the demo server (running in the page) for titles, like the app would. */
-export async function demoItems(page: Page, type: 'Movie' | 'Episode'): Promise<DemoItem[]> {
+export async function demoItems(
+  page: Page,
+  type: 'Movie' | 'Series' | 'Episode',
+): Promise<DemoItem[]> {
   return page.evaluate(async (itemType) => {
     const sessions = JSON.parse(localStorage.getItem('jellymorph.sessions') ?? '[]') as {
       accessToken: string;

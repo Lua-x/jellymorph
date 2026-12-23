@@ -10,6 +10,12 @@ const result = (page: Page) =>
 const chip = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Auf dem Rad' }).getByRole('button', { name, exact: true });
 
+/** How many titles can come up, as the page says. */
+async function total(page: Page): Promise<number> {
+  const text = await page.getByText(/^[\d.]+ Titel (kann|können) drankommen\.$/).textContent();
+  return Number(text?.replace(/\D/g, ''));
+}
+
 async function titles(page: Page): Promise<string[]> {
   await expect(wheel(page).getByRole('listitem').first()).toBeVisible();
   return wheel(page).getByRole('listitem').allTextContents();
@@ -43,8 +49,8 @@ test('the wheel stops at a title, and going back finds it again', async ({ page 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Was schauen wir heute?' }),
   ).toBeVisible();
-  const onWheel = await titles(page);
-  expect(onWheel).toHaveLength(12);
+  const before = await titles(page);
+  expect(before).toHaveLength(24);
 
   await spin(page).click();
   await expect(page.getByText('Das Rad dreht sich …')).toBeVisible();
@@ -55,6 +61,10 @@ test('the wheel stops at a title, and going back finds it again', async ({ page 
     page.viewportSize()?.width ?? 0,
   );
   const picked = (await result(page).textContent()) ?? '';
+  // Every spin draws from all titles, so others are on the wheel now.
+  const onWheel = await titles(page);
+  expect(onWheel).toHaveLength(24);
+  expect(onWheel).not.toEqual(before);
   expect(onWheel).toContain(picked);
   expect(await underPointer(page)).toBe(picked);
   await expect(page.getByRole('status').filter({ hasText: `Ausgewählt: ${picked}` })).toHaveCount(
@@ -81,22 +91,97 @@ test('only the chosen libraries take part', async ({ page }) => {
   await chip(page, 'Filme').click();
   await expect(chip(page, 'Alle')).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(async () => (await titles(page)).every((name) => movies.has(name))).toBe(true);
+  // Not only the ones on the wheel can come up, but all of them.
+  expect(await total(page)).toBe(movies.size);
 
-  // Half of the wheel each.
   await chip(page, 'Serien').click();
-  await expect
-    .poll(async () => (await titles(page)).filter((name) => movies.has(name)).length)
-    .toBe(6);
+  await expect.poll(() => total(page)).toBeGreaterThan(movies.size);
+  const both = await total(page);
+  await chip(page, 'Filme').click();
+  await expect.poll(() => total(page)).toBe(both - movies.size);
+  expect((await titles(page)).filter((name) => movies.has(name))).toEqual([]);
 
   await page.reload();
   await expect(chip(page, 'Serien')).toHaveAttribute('aria-pressed', 'true');
   await expect(chip(page, 'Anime')).toHaveAttribute('aria-pressed', 'false');
   await chip(page, 'Serien').click();
-  await chip(page, 'Filme').click();
   await expect(chip(page, 'Alle')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('reduced motion shows the title at once, and other titles start over', async ({ page }) => {
+test('what has been watched stays out, also next time', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const movies = await demoItems(page, 'Movie');
+  const watched = new Set(
+    movies.filter(({ UserData }) => UserData?.Played).map(({ Name }) => Name),
+  );
+  await page.goto('/picker');
+  await expect(chip(page, 'Nur Ungesehenes')).toHaveAttribute('aria-pressed', 'false');
+  await chip(page, 'Filme').click();
+  await expect.poll(() => total(page)).toBe(movies.length);
+
+  await chip(page, 'Nur Ungesehenes').click();
+  await expect.poll(() => total(page)).toBe(movies.length - watched.size);
+  for (let round = 0; round < 6; round += 1) {
+    expect((await titles(page)).filter((name) => watched.has(name))).toEqual([]);
+    await spin(page).click();
+  }
+
+  // A setting of the user, unlike the libraries.
+  await page.goto('/picker');
+  await expect(chip(page, 'Nur Ungesehenes')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip(page, 'Filme')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a small library shrinks with every title watched, until none is left', async ({ page }) => {
+  test.slow();
+  await page.goto('/picker');
+  await chip(page, 'Anime').click();
+  await chip(page, 'Nur Ungesehenes').click();
+  await expect.poll(() => total(page)).toBeLessThan(24);
+  const all = await titles(page);
+  expect(all).toHaveLength(await total(page));
+
+  const land = async () => {
+    await spin(page).click();
+    await expect(page.getByText('Das Rad dreht sich …')).toBeVisible();
+    // Fewer titles than before must not end the spin early.
+    await page.waitForTimeout(800);
+    await expect(page.getByText('Das Rad dreht sich …')).toBeVisible();
+    await expect(result(page)).toBeInViewport({ timeout: 10_000 });
+    return (await result(page).textContent()) ?? '';
+  };
+  const first = await land();
+  await page.getByRole('link', { name: 'Details' }).click();
+  await page.getByRole('button', { name: 'Als gesehen markieren' }).click();
+  await expect(page.getByRole('button', { name: 'Als ungesehen markieren' })).toBeVisible();
+  await page.goBack();
+  await expect(result(page)).toHaveText(first);
+
+  expect(await land()).not.toBe(first);
+  const second = await land();
+  expect(await underPointer(page)).toBe(second);
+  expect((await titles(page)).sort()).toEqual(all.filter((name) => name !== first).sort());
+
+  await page.evaluate(async (names) => {
+    const [session] = JSON.parse(localStorage.getItem('jellymorph.sessions') ?? '[]') as {
+      accessToken: string;
+    }[];
+    const query = `ApiKey=${session?.accessToken ?? ''}`;
+    const response = await fetch(
+      `/demo-server/Items?includeItemTypes=Series&recursive=true&${query}`,
+    );
+    const { Items } = (await response.json()) as { Items: { Id: string; Name: string }[] };
+    for (const { Id, Name } of Items)
+      if (names.includes(Name))
+        await fetch(`/demo-server/UserPlayedItems/${Id}?${query}`, { method: 'POST' });
+  }, all);
+  await page.reload();
+  await expect(page.getByText('Alles schon gesehen')).toBeVisible();
+  await chip(page, 'Nur Ungesehenes').click();
+  await expect.poll(() => titles(page)).toHaveLength(all.length);
+});
+
+test('reduced motion shows the title at once, and another choice starts over', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/picker');
   const first = await titles(page);
@@ -110,9 +195,10 @@ test('reduced motion shows the title at once, and other titles start over', asyn
   }
   await expectNoA11yViolations(page);
 
-  await page.getByRole('button', { name: 'Andere Titel' }).click();
+  expect(await titles(page)).not.toEqual(first);
+
+  await chip(page, 'Filme').click();
   await expect(page.getByRole('heading', { name: 'Unentschlossen?' })).toBeVisible();
-  await expect.poll(() => titles(page)).not.toEqual(first);
 });
 
 test('works with the arrow keys alone @desktop-only', async ({ page }) => {
@@ -132,10 +218,6 @@ test('works with the arrow keys alone @desktop-only', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(play).toBeFocused();
   await page.keyboard.press('ArrowLeft');
-  await expect(spin(page)).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('button', { name: 'Andere Titel' })).toBeFocused();
-  await page.keyboard.press('ArrowUp');
   await expect(spin(page)).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(

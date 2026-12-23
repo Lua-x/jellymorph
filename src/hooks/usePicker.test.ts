@@ -1,23 +1,37 @@
-import { describe, expect, it } from 'vitest';
-import { takeTurns } from './usePicker';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { drawTitles } from './usePicker';
 
-const titles = (...ids: string[]) => ids.map((id) => ({ id }));
-const ids = (list: { id: string }[]) => list.map((title) => title.id).join(' ');
+/** A library as the server answers: its first titles in random order and how many it has. */
+const library = (total: number, ...ids: string[]) => ({ total, items: ids.map((id) => ({ id })) });
+const ids = (list: { id: string }[]) => list.map((title) => title.id);
 
-describe('takeTurns', () => {
-  it('gives every library its share, however large the others are', () => {
-    expect(ids(takeTurns([titles('a1', 'a2', 'a3', 'a4'), titles('b1', 'b2', 'b3')], 4))).toBe(
-      'a1 b1 a2 b2',
-    );
+describe('drawTitles', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it('fills up from the others when a library runs out of titles', () => {
-    expect(ids(takeTurns([titles('a1', 'a2', 'a3', 'a4'), titles('b1'), []], 4))).toBe(
-      'a1 b1 a2 a3',
-    );
+  it('gives every title the same chance, so a library counts by its size', () => {
+    const libraries = [library(3, 'a'), library(1, 'b')];
+    const random = vi.spyOn(Math, 'random');
+    random.mockReturnValue(0.74);
+    expect(ids(drawTitles(libraries, 1))).toEqual(['a']);
+    random.mockReturnValue(0.76);
+    expect(ids(drawTitles(libraries, 1))).toEqual(['b']);
+  });
+
+  it('puts every title on the wheel when there are fewer than it can show', () => {
+    const drawn = ids(drawTitles([library(2, 'a1', 'a2'), library(0), library(1, 'b1')], 12));
+    expect(drawn.sort()).toEqual(['a1', 'a2', 'b1']);
+  });
+
+  it('stops at the size of the wheel', () => {
+    expect(
+      drawTitles([library(900, 'a1', 'a2', 'a3'), library(5, 'b1', 'b2', 'b3')], 3),
+    ).toHaveLength(3);
   });
 
   it('lists a title once when two libraries share it', () => {
-    expect(ids(takeTurns([titles('x', 'a'), titles('x', 'b')], 4))).toBe('x a b');
+    const drawn = ids(drawTitles([library(2, 'x', 'a'), library(2, 'x', 'b')], 12));
+    expect(drawn.sort()).toEqual(['a', 'b', 'x']);
   });
 });

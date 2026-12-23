@@ -225,25 +225,29 @@ export async function fetchGenres(api: Api, signal?: AbortSignal): Promise<Genre
   return (data.Items ?? []).map((genre) => toGenre(genre, urls));
 }
 
-/** Random titles of one library for the picker wheel; a set is not something to watch. */
+/** Random titles of one library for the picker wheel, and how many it has to draw from. */
 export async function fetchRandomTitles(
   api: Api,
   library: Pick<Library, 'id' | 'kind'>,
   limit: number,
+  unwatchedOnly: boolean,
   signal?: AbortSignal,
-): Promise<MediaItem[]> {
+): Promise<ItemPage> {
   const { data } = await getLibraryApi(api).getItems(
     {
       ...cardQuery,
       parentId: library.id,
+      // A set is not something to watch.
       includeItemTypes: libraryItemTypes(library.kind).filter((type) => type !== 'BoxSet'),
       recursive: true,
+      // Since Jellyfin 12 a series is watched once no episode is left, in 10.11 from the first on.
+      isPlayed: unwatchedOnly ? false : undefined,
       sortBy: ['Random'],
       limit,
     },
     { signal },
   );
-  return mapItems(api, data.Items);
+  return { items: mapItems(api, data.Items), total: data.TotalRecordCount ?? 0 };
 }
 
 export type SortField = 'name' | 'dateAdded' | 'year' | 'rating';

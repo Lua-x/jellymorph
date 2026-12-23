@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import {
+  startTransition,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MediaItem } from '@/domain/types';
 import { isPlayable, useMediaActions } from '@/hooks/useMediaActions';
@@ -94,7 +102,7 @@ function Result({ item }: { item: MediaItem }) {
 export function PickerPage({ picker }: PickerPageProps) {
   const { t } = useTranslation('content');
   const reduced = useReducedMotion();
-  const { libraries, chosen, titles, picked } = picker;
+  const { libraries, chosen, unwatchedOnly, wheel, picked } = picker;
   // `target`: the title the wheel turns to, null while it stands. `stop`: where inside its
   // segment the pointer ends up (0 to 1).
   const [spin, setSpin] = useState<{ turns: number; target: number | null; stop: number }>({
@@ -105,19 +113,21 @@ export function PickerPage({ picker }: PickerPageProps) {
   const spinning = spin.target !== null;
   const result = spinning ? null : picked;
 
-  const wheel = titles.status === 'success' ? titles.data : [];
-  const ready = titles.status === 'success' && !titles.isRefreshing && !spinning;
-  const segment = 360 / wheel.length;
-  const onTop = spin.target ?? (picked ? wheel.indexOf(picked) : null);
+  const { titles, total } = wheel.status === 'success' ? wheel.data : { titles: [], total: 0 };
+  const ready = wheel.status === 'success' && !wheel.isRefreshing && !spinning;
+  const segment = 360 / titles.length;
+  const onTop = spin.target ?? (picked ? titles.indexOf(picked) : null);
   const angle = 360 * TURNS * spin.turns - (onTop === null ? 0 : (onTop + spin.stop) * segment);
 
   const draw = () => {
     if (!ready) return;
-    const target = picker.draw();
-    setSpin({
-      turns: spin.turns + 1,
-      target: reduced ? null : target,
-      stop: 0.15 + Math.random() * 0.7,
+    startTransition(() => {
+      const target = picker.draw();
+      setSpin({
+        turns: spin.turns + 1,
+        target: reduced ? null : target,
+        stop: 0.15 + Math.random() * 0.7,
+      });
     });
   };
   const stand = () => {
@@ -155,18 +165,33 @@ export function PickerPage({ picker }: PickerPageProps) {
               {name}
             </button>
           ))}
+          <button
+            type="button"
+            className={library.chip}
+            aria-pressed={unwatchedOnly}
+            onClick={() => {
+              picker.setUnwatchedOnly(!unwatchedOnly);
+            }}
+          >
+            <Icon name="eyeOff" />
+            {t('picker.unwatchedOnly')}
+          </button>
         </div>
       </fieldset>
 
-      {titles.status === 'error' ? (
-        <ErrorState variant="section" error={titles.error} onRetry={titles.retry} />
-      ) : titles.status === 'success' && wheel.length === 0 ? (
-        <EmptyState title={t('library.empty')} />
+      {wheel.status === 'error' ? (
+        <ErrorState variant="section" error={wheel.error} onRetry={wheel.retry} />
+      ) : wheel.status === 'success' && titles.length === 0 ? (
+        unwatchedOnly ? (
+          <EmptyState title={t('picker.allWatched')} message={t('picker.allWatchedHint')} />
+        ) : (
+          <EmptyState title={t('library.empty')} />
+        )
       ) : (
         <div role="presentation" className={styles.stage} onKeyDown={onArrow}>
           <div className={styles.machine}>
             <div className={styles.frame} data-refreshing={!ready && !spinning}>
-              {titles.status === 'pending' ? (
+              {wheel.status === 'pending' ? (
                 <LoadingState variant="inline" />
               ) : (
                 <>
@@ -185,7 +210,7 @@ export function PickerPage({ picker }: PickerPageProps) {
                     onTransitionEnd={stand}
                     onTransitionCancel={stand}
                   >
-                    {wheel.map((title, index) => (
+                    {titles.map((title, index) => (
                       <li
                         key={title.id}
                         data-picked={title === result}
@@ -209,14 +234,7 @@ export function PickerPage({ picker }: PickerPageProps) {
                 </>
               )}
             </div>
-            <Button
-              variant="ghost"
-              icon={<Icon name="refresh" />}
-              disabled={spinning}
-              onClick={picker.refill}
-            >
-              {t('picker.refill')}
-            </Button>
+            {total > 0 && <p className={library.count}>{t('picker.total', { count: total })}</p>}
           </div>
           {result ? (
             <Result key={result.id} item={result} />
