@@ -73,8 +73,8 @@ jobs:
   # Silicon), an AppImage for Linux. Each one is started once before it counts. A failing app does
   # not hold back the image; the release gets the apps that were built.
   desktop:
+    # Next to the CI, not after it: nothing is published before "GitHub release" has passed.
     name: Desktop app (${{ matrix.system }})
-    needs: ci
     strategy:
       fail-fast: false
       matrix:
@@ -107,19 +107,29 @@ jobs:
         if: matrix.system == 'windows'
         shell: pwsh
         run: |
-          ./desktop/scripts/build-windows.ps1 -Qt $env:QT_ROOT_DIR -SkipWeb
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop\packaging\windows\jellymorph.iss
-          if ($LASTEXITCODE) { throw 'ISCC failed' }
-          $setup = "desktop\build\Jellymorph-$env:VERSION-windows-x64-setup.exe"
-          Start-Process $setup -ArgumentList '/VERYSILENT', "/DIR=$env:RUNNER_TEMP\jellymorph" -Wait
+          try {
+            & {
+              ./desktop/scripts/build-windows.ps1 -Qt $env:QT_ROOT_DIR -SkipWeb
+              & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop\packaging\windows\jellymorph.iss
+              if ($LASTEXITCODE) { throw 'ISCC failed' }
+              $setup = "desktop\build\Jellymorph-$env:VERSION-windows-x64-setup.exe"
+              Start-Process $setup -ArgumentList '/VERYSILENT', "/DIR=$env:RUNNER_TEMP\jellymorph" -Wait
+            } *>&1 | Tee-Object desktop.log
+          } catch {
+            $_ | Out-String | Add-Content desktop.log
+            throw
+          }
       - name: Start the installed app
         if: matrix.system == 'windows'
         shell: bash
-        run: bash desktop/scripts/smoke-test.sh "$RUNNER_TEMP/jellymorph/jellymorph.exe"
+        run: |
+          exec > >(tee desktop.log) 2>&1
+          bash desktop/scripts/smoke-test.sh "$RUNNER_TEMP/jellymorph/jellymorph.exe"
 
       - name: macOS disk image
         if: matrix.system == 'macos'
         run: |
+          exec > >(tee desktop.log) 2>&1
           brew install mpv pkgconf
           cmake -S desktop -B desktop/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
           cmake --build desktop/build
@@ -137,6 +147,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: 1
           QML_SOURCES_PATHS: desktop/qml
         run: |
+          exec > >(tee desktop.log) 2>&1
           sudo apt-get update
           sudo apt-get install -y libmpv-dev libgl-dev libxcb-cursor0 xvfb
           cmake -S desktop -B desktop/build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -160,6 +171,16 @@ jobs:
           # web view's sandbox (README, "Desktop apps"); the test checks the app, not that rule.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           xvfb-run -a bash desktop/scripts/smoke-test.sh "$LDAI_OUTPUT"
+
+      # Reading a job's log needs a sign-in on GitHub, reading its annotations does not.
+      - name: Report the end of the log
+        if: failure() && hashFiles('desktop.log') != ''
+        shell: bash
+        run: |
+          perl -pe 's/\e\[[\d;]*m|\r//g; $_ = substr($_, 0, 300) . "\n" if length > 300' desktop.log > plain.log
+          for part in "$(grep -iE 'error|fatal|not found|cannot|failed' plain.log | tail -n 20)" "$(tail -n 40 plain.log)"; do
+            printf '::error::%s\n' "$(printf '%s' "$part" | tail -c 3900 | perl -0pe 's/%/%25/g; s/\n/%0A/g')"
+          done
 
       - uses: actions/upload-artifact@v7
         with:
@@ -214,10 +235,11 @@ jobs:
         with:
           pattern: desktop-*
           merge-multiple: true
+      # --clobber: running a failed app again attaches it next to the ones that are there already.
       - name: Attach the apps that were built
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
           apps=(Jellymorph-*)
-          if (( ${#apps[@]} )); then gh release upload "$GITHUB_REF_NAME" "${apps[@]}" --repo "$GITHUB_REPOSITORY"; fi
+          if (( ${#apps[@]} )); then gh release upload "$GITHUB_REF_NAME" "${apps[@]}" --repo "$GITHUB_REPOSITORY" --clobber; fi
