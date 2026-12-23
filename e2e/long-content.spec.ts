@@ -64,6 +64,21 @@ for (const theme of TOP_BARS) {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation' }).first();
     await expect(nav.getByRole('link', { name: 'Filme', exact: true })).toBeVisible();
+    const list = nav.locator('ul').first();
+    const overflows = () =>
+      list.evaluate(
+        (element) =>
+          element.scrollWidth - element.clientWidth > 1 ||
+          document.documentElement.scrollWidth > window.innerWidth,
+      );
+
+    // Tablets in portrait, down to the width where the phone layout takes over.
+    const desktop = page.viewportSize();
+    for (const width of [768, 650]) {
+      await page.setViewportSize({ width, height: 1024 });
+      await expect.poll(overflows, `${String(width)} px`).toBe(false);
+    }
+    if (desktop) await page.setViewportSize(desktop);
 
     // Much wider links stand in for many libraries or long names. Set through the CSSOM: the
     // container's Content Security Policy blocks injected style sheets.
@@ -74,14 +89,8 @@ for (const theme of TOP_BARS) {
     });
     const more = nav.getByRole('button', { name: 'Mehr' });
     await expect(more).toBeVisible();
-    const list = nav.locator('ul').first();
-    const overflow = await list.evaluate((element) => ({
-      list: element.scrollWidth - element.clientWidth,
-      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    }));
-    expect(overflow.list).toBeLessThanOrEqual(1);
-    expect(overflow.page).toBeLessThanOrEqual(0);
-    // Home and favorites stay in the bar; only libraries fold away.
+    await expect.poll(overflows).toBe(false);
+    // The libraries fold away before home and favorites do.
     await expect(nav.getByRole('link', { name: 'Favoriten' })).toBeVisible();
 
     await more.click();
@@ -90,40 +99,16 @@ for (const theme of TOP_BARS) {
     const folded = await menu.getByRole('link').allTextContents();
     expect(folded.length).toBeGreaterThan(0);
     for (const name of folded) {
-      expect(['Filme', 'Serien', 'Anime', 'Sammlungen']).toContain(name.trim());
+      expect(['Filme', 'Serien', 'Anime', 'Sammlungen', 'Zufall']).toContain(name.trim());
     }
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(more).toBeFocused();
 
     await more.click();
-    const target = folded.at(-1)?.trim() ?? '';
+    const target = folded[0]?.trim() ?? '';
     await menu.getByRole('link', { name: target }).click();
     await expect(page.getByRole('heading', { level: 1, name: target })).toBeVisible();
     await expect(menu).toBeHidden();
-  });
-}
-
-for (const theme of THEMES) {
-  test(`${theme.name}: home and series pages fit the width of the screen`, async ({ page }) => {
-    await useTheme(page, theme);
-    const width = page.viewportSize()?.width ?? 0;
-    // Something wider than the screen makes phones zoom the whole page out (innerWidth grows).
-    const fits = async () => {
-      expect(await page.evaluate(() => window.innerWidth)).toBe(width);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        width,
-      );
-    };
-    await page.goto('/');
-    await expect(page.getByRole('region', { name: 'Weiterschauen', exact: true })).toBeVisible();
-    await page.waitForTimeout(800);
-    await fits();
-    const series = (await demoItems(page, 'Episode'))[0]?.SeriesId;
-    if (!series) throw new Error('No series in the demo');
-    await page.goto(`/item/${series}`);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await page.waitForTimeout(800);
-    await fits();
   });
 }

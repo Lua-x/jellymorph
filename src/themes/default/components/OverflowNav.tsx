@@ -26,10 +26,11 @@ function current(pathname: string, item: NavItem): boolean {
 }
 
 /**
- * A navigation bar that never runs out of room: libraries that do not fit move into a "More"
- * menu, the fixed entries (home, search, favorites) always stay. How much fits is measured, so it
- * follows the window, the TV font size and the language. The folded-away entries stay in the
- * list, invisible, so their width can be measured again.
+ * A navigation bar that never runs out of room: entries that do not fit move into a "More" menu,
+ * first the libraries, on narrow tablets also the fixed entries (home, search, favorites, picker
+ * wheel), each from the last one on. How much fits is measured, so it follows the window, the TV
+ * font size and the language. The folded-away entries stay in the list, invisible, so their width
+ * can be measured again.
  */
 export function OverflowNav({
   items,
@@ -56,8 +57,7 @@ export function OverflowNav({
   const moreRef = useRef<HTMLLIElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const libraryCount = items.filter((item) => item.group === 'library').length;
-  const [fitting, setFitting] = useState(libraryCount);
+  const [fitting, setFitting] = useState(items.length);
   const [open, setOpen] = useState(false);
 
   useLayoutEffect(() => {
@@ -69,20 +69,18 @@ export function OverflowNav({
       const gap = parseFloat(style.columnGap) || 0;
       const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
       const entries = [...list.children] as HTMLElement[];
-      const fixed = entries.filter((entry) => entry.dataset.nav === 'fixed');
-      const folding = entries.filter((entry) => entry.dataset.nav === 'library');
+      const widths = ['fixed', 'library'].flatMap((kind) =>
+        entries.filter((entry) => entry.dataset.nav === kind).map(width),
+      );
       const more = entries.find((entry) => entry.dataset.nav === 'more');
       const available =
         (measureAvailable ? measureAvailable(list) : container.clientWidth) - padding;
-      let used = fixed.reduce((sum, entry) => sum + width(entry), 0);
-      used += gap * Math.max(0, fixed.length - 1);
-      const widths = folding.map(width);
-      const all = widths.reduce((sum, value) => sum + value + gap, used);
+      const all = widths.reduce((sum, value) => sum + value + gap, -gap);
       if (all <= available + 0.5) {
         setFitting(widths.length);
         return;
       }
-      used += more ? width(more) + gap : 0;
+      let used = more ? width(more) : 0;
       let count = 0;
       for (const value of widths) {
         if (used + value + gap > available) break;
@@ -132,8 +130,12 @@ export function OverflowNav({
   }, [open]);
 
   const libraries = items.filter((item) => item.group === 'library');
-  const folded = libraries.slice(fitting);
-  const lastLibrary = libraries.at(-1);
+  // The same order as the measured widths: what stays in the bar longest comes first.
+  const overflow = [...items.filter((item) => item.group !== 'library'), ...libraries].slice(
+    fitting,
+  );
+  const folded = items.filter((item) => overflow.includes(item));
+  const beforeMore = libraries.at(-1) ?? items.at(-1);
   const label = t('nav.more');
   const moreEntry = (
     <li
@@ -192,18 +194,17 @@ export function OverflowNav({
   return (
     <ul ref={listRef} className={classes.list}>
       {items.map((item) => {
-        const library = item.group === 'library';
-        const hidden = library && folded.includes(item);
+        const hidden = folded.includes(item);
         return [
           <li
             key={item.id}
-            data-nav={library ? 'library' : 'fixed'}
+            data-nav={item.group === 'library' ? 'library' : 'fixed'}
             className={hidden ? styles.folded : undefined}
             aria-hidden={hidden || undefined}
           >
             {renderItem(item)}
           </li>,
-          item === lastLibrary ? moreEntry : null,
+          item === beforeMore ? moreEntry : null,
         ];
       })}
     </ul>
