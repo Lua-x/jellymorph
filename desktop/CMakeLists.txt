@@ -2,7 +2,8 @@ cmake_minimum_required(VERSION 3.21)
 
 project(jellymorph-desktop VERSION 1.8.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+# Below 20 the Windows SDK's C++/WinRT headers use coroutines that Visual Studio 2026 rejects.
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Gui OpenGL Quick WebEngineQuick WebChannel)

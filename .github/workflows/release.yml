@@ -164,6 +164,8 @@ jobs:
           mkdir -p AppDir/usr/bin
           cp -r desktop/build/app/web AppDir/usr/bin/
           export QMAKE="$QT_ROOT_DIR/bin/qmake" LDAI_OUTPUT="desktop/build/Jellymorph-$VERSION-linux-x86_64.AppImage"
+          # Reads GPS receivers on a serial port and needs a Qt module that is not installed.
+          rm -f "$QT_ROOT_DIR/plugins/position/libqtposition_nmea.so"
           ./linuxdeploy-x86_64.AppImage --appdir AppDir --executable desktop/build/app/jellymorph \
             --desktop-file desktop/packaging/linux/jellymorph.desktop \
             --icon-file desktop/packaging/linux/jellymorph.png --plugin qt --output appimage
