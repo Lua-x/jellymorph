@@ -53,6 +53,9 @@ const HEART =
 const paths: Record<IconName, string> = {
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   favorites: HEART,
+  // A die showing five.
+  picker:
+    'M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4zM8.5 8a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1zM15.5 8a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1zM12 11.5a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1zM8.5 15a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1zM15.5 15a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1z',
   heart: HEART,
   chevronLeft: 'M15 6l-6 6 6 6',
   filter: 'M4 6h16M7 12h10M10 18h4',

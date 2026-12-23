@@ -56,6 +56,7 @@
   /* Behind white text (tags): the red deepened to 5.2:1. */
   --mn-red-deep: #d21f45;
   --mn-cyan: #62d8ff;
+  --wheel-tint: var(--mn-red);
   --mn-paper: #f4ecd6;
   --mn-button: #ffc800;
   --mn-button-hover: #ffd84d;

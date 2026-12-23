@@ -145,6 +145,18 @@
       "videos": "Videos"
     }
   },
+  "picker": {
+    "title": "What shall we watch?",
+    "libraries": "On the wheel",
+    "all": "All",
+    "wheel": "Titles on the wheel",
+    "spin": "Spin",
+    "refill": "Other titles",
+    "undecided": "Undecided?",
+    "hint": "Choose what may take part and spin the wheel. Your title then shows up here.",
+    "spinning": "The wheel is spinning …",
+    "result": "Picked: {{name}}"
+  },
   "admin": {
     "edit": "Edit",
     "menu": "Manage “{{name}}”",

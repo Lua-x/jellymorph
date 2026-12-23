@@ -28,6 +28,7 @@ import type {
 import type { LoginFlow, ProfileSelectModel } from '@/hooks/auth/types';
 import type { DetailLayout } from '@/hooks/useLayout';
 import type { LibraryBrowser } from '@/hooks/useLibraryBrowser';
+import type { PickerModel } from '@/hooks/usePicker';
 import type { NavModel } from '@/navigation/nav-model';
 import type { PlayerModel } from '@/player/model';
 import type { SettingsModel } from '@/settings/model';
@@ -126,6 +127,7 @@ export interface ThemeComponents {
   SeriesPage: ComponentType<SeriesPageProps>;
   SearchPage: ComponentType<SearchPageProps>;
   FavoritesPage: ComponentType<FavoritesPageProps>;
+  PickerPage: ComponentType<PickerPageProps>;
   SettingsPage: ComponentType<SettingsPageProps>;
   PlayerOverlay: ComponentType<PlayerOverlayProps>;
   ResumePrompt: ComponentType<ResumePromptProps>;
@@ -151,6 +153,7 @@ export const THEME_SLOTS = [
   'SeriesPage',
   'SearchPage',
   'FavoritesPage',
+  'PickerPage',
   'SettingsPage',
   'PlayerOverlay',
   'ResumePrompt',
@@ -231,6 +234,11 @@ export interface SearchPageProps {
 
 export interface FavoritesPageProps {
   groups: QueryResult<FavoriteGroup[]>;
+}
+
+/** A wheel that draws a random title from the libraries the user lets take part. */
+export interface PickerPageProps {
+  picker: PickerModel;
 }
 
 /**

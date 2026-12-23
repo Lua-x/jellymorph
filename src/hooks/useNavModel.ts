@@ -26,7 +26,7 @@ export function dashboardUrl(serverUrl: string): string {
   return `${serverUrl.replace(/\/+$/, '')}/web/#/dashboard`;
 }
 
-/** Every navigation entry in the standard order: home, the libraries, search, favorites. */
+/** Every navigation entry in the standard order: home, libraries, search, favorites, picker. */
 export function useNavEntries(): NavItem[] {
   const { t } = useTranslation();
   const libraries = useLibraries();
@@ -47,6 +47,7 @@ export function useNavEntries(): NavItem[] {
       icon: 'favorites',
       group: 'main',
     },
+    { id: 'picker', label: t('nav.picker'), to: paths.picker, icon: 'picker', group: 'main' },
   ];
 }
 

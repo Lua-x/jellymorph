@@ -95,17 +95,18 @@ export const theme: ThemeModule = {
 
 A theme does not have to provide any slot. Whatever is missing comes from Classic. Classic implements every slot and uses only the shared tokens, which is why its components automatically match the colors, fonts and radii of the active theme.
 
-| Slot                                                | Task                                                             |
-| --------------------------------------------------- | ---------------------------------------------------------------- |
-| `AppShell`                                          | Frame: header, navigation, user menu, content (`children`)       |
-| `LoginPage`, `ProfileSelect`                        | Sign-in (server, password, Quick Connect) and profile picker     |
-| `HomePage`, `Hero`, `Row`, `MediaCard`              | Home page and its building blocks                                |
-| `LibraryPage`                                       | Library, genre, collection, person (virtualized grid)            |
-| `ItemDetailPage`, `SeriesPage`                      | Detail pages for movies, episodes and series                     |
-| `SearchPage`, `FavoritesPage`                       | Search and favorites                                             |
-| `SettingsPage`                                      | Settings with theme picker and live preview                      |
-| `PlayerOverlay`, `ResumePrompt`                     | Everything above the video and the question "Resume or restart?" |
-| `Toast`, `LoadingState`, `EmptyState`, `ErrorState` | Feedback and states                                              |
+| Slot                                                | Task                                                                    |
+| --------------------------------------------------- | ----------------------------------------------------------------------- |
+| `AppShell`                                          | Frame: header, navigation, user menu, content (`children`)              |
+| `LoginPage`, `ProfileSelect`                        | Sign-in (server, password, Quick Connect) and profile picker            |
+| `HomePage`, `Hero`, `Row`, `MediaCard`              | Home page and its building blocks                                       |
+| `LibraryPage`                                       | Library, genre, collection, person (virtualized grid)                   |
+| `ItemDetailPage`, `SeriesPage`                      | Detail pages for movies, episodes and series                            |
+| `SearchPage`, `FavoritesPage`                       | Search and favorites                                                    |
+| `PickerPage`                                        | The picker wheel: which libraries take part, the wheel, the drawn title |
+| `SettingsPage`                                      | Settings with theme picker and live preview                             |
+| `PlayerOverlay`, `ResumePrompt`                     | Everything above the video and the question "Resume or restart?"        |
+| `Toast`, `LoadingState`, `EmptyState`, `ErrorState` | Feedback and states                                                     |
 
 **Composing slots:** a theme renders other slots through `<ThemeSlot>`, not through direct imports. That way the fallback also works inside the theme, and every slot has its own error boundary. If a component throws, the slot shows Classic's and writes the error to the console.
 
@@ -149,7 +150,7 @@ All values are CSS custom properties under the theme scope. Theme CSS stays in t
 
 **Required tokens** (`REQUIRED_TOKENS`) for every color scheme: colors (`--color-bg`, `-surface`, `-surface-raised`, `-surface-hover`, `-border`, `-text`, `-text-muted`, `-accent`, `-on-accent`, `-accent-text`, `-focus`, `-danger`, `-success`, `-progress`, `-overlay`), fonts (`--font-body`, `-display`, `-mono`), radii (`--radius-card`, `-control`), shadows (`--shadow-card`, `-overlay`), durations and curves (`--duration-fast`, `-base`, `-slow`, `--ease-standard`, `-emphasized`) and `--focus-ring`.
 
-**Tokens are public:** operators can override them with their own CSS from the mounted folder (README, "Own styling"). So give new tokens telling names and do not rename them without need. The logo takes `--logo-shape` and `--logo-dot`; its three facets are mixed from those two, or set exactly with `--logo-facet-mid` and `--logo-facet-deep`.
+**Tokens are public:** operators can override them with their own CSS from the mounted folder (README, "Own styling"). So give new tokens telling names and do not rename them without need. The logo takes `--logo-shape` and `--logo-dot`; its three facets are mixed from those two, or set exactly with `--logo-facet-mid` and `--logo-facet-deep`. The picker wheel mixes the accent into every other segment; a theme whose accent looks dull that way (yellow turns olive) sets `--wheel-tint`.
 
 **Contrasts** (`CONTRAST_PAIRS`) are recalculated by `src/themes/tokens.test.ts`: text on background and surfaces at least 4.5:1, focus color on background at least 3:1. Effects such as glow or scanlines must never lie over body text.
 
@@ -269,24 +270,24 @@ For `Hero`, `Row` and `MediaCard` this means:
 - [ ] Reduced motion checked; effects only over pictures and headings, never over body text
 - [ ] `npm run previews` run, preview pictures checked in; README pictures via `npm run readme-shots` (entry in `e2e/readme.spec.ts`)
 - [ ] Long content: overviews through `ExpandableText`, tracks through `TrackList`, a navigation with libraries through `OverflowNav` (all in `default/components/`), so real libraries with long texts and many entries stay readable
-- [ ] Loading states without jumps: placeholders have the height of the loaded content, also for lines below the hero (dots, pause button)
+- [ ] Loading states without jumps: placeholders have the height of the loaded content, also for lines below the hero (dots, pause button); a stage with several titles keeps every text mounted, so its height does not change with the title
 - [ ] **Legal:** no logos, brand names, original fonts or icons of streaming providers – neither in the code nor in file names, comments or texts. Colors only in a similar mood, no exact brand colors. Fonts freely licensed through `@fontsource`. Icons drawn ourselves. No "in the style of …" in the UI.
 
 ## 11. The bundled themes
 
 What each theme draws itself and what it takes over from Classic. Good templates for a new theme are Horizon and Constellation (few, clearly separated components) and Neon Grid (its own sign-in and its own states).
 
-| Theme               | Own components                                                                                                                                         | From Classic                                                  | Options                                                                        | Font                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------- |
-| Classic (`default`) | all (reference)                                                                                                                                        | –                                                             | –                                                                              | Inter                               |
-| Neon Grid           | AppShell, LoginPage, ProfileSelect, HomePage, ItemDetailPage, SeriesPage, SearchPage, PlayerOverlay, ResumePrompt, Hero, Row, MediaCard, Toast, states | Library, favorites, settings                                  | `heroItemCount: 6`                                                             | Orbitron, Rajdhani, Share Tech Mono |
-| Crimson             | AppShell, ProfileSelect, HomePage, ItemDetailPage, SeriesPage, SearchPage, PlayerOverlay, Hero, Row, MediaCard                                         | Sign-in, library, favorites, settings, states                 | `detailPresentation: 'modal'`, `heroItemCount: 1`, `cardShape: 'landscape'`    | Inter                               |
-| Glass               | AppShell, HomePage, ItemDetailPage, SeriesPage, SearchPage, PlayerOverlay, Hero, Row, MediaCard                                                        | Sign-in, library, favorites, settings, states                 | `heroItemCount: 6`                                                             | Inter                               |
-| Horizon             | AppShell, HomePage, ItemDetailPage, SeriesPage, SearchPage, PlayerOverlay, Hero, Row, MediaCard                                                        | Sign-in, library, favorites, settings, states                 | `heroItemCount: 6`, `cardShape: 'landscape'`                                   | Figtree                             |
-| Constellation       | AppShell, HomePage, ItemDetailPage, SeriesPage, SearchPage, PlayerOverlay, Hero, Row, MediaCard                                                        | Sign-in, library, favorites, settings, states                 | `heroItemCount: 6`, `cardShape: 'landscape'`                                   | Nunito Sans                         |
-| Cobalt              | AppShell, HomePage, ItemDetailPage, SeriesPage, Hero, Row, MediaCard                                                                                   | Sign-in, library, search, favorites, settings, player, states | `heroItemCount: 6`, `cardShape: 'mixed'`                                       | Manrope                             |
-| Onyx                | AppShell, HomePage, ItemDetailPage, SeriesPage, Hero, Row, MediaCard                                                                                   | Sign-in, library, search, favorites, settings, player, states | `heroItemCount: 6`, `cardShape: 'landscape'`, home with `topRated`, `upcoming` | Instrument Sans                     |
-| Moon                | AppShell, HomePage, ItemDetailPage, SeriesPage, Hero, Row, MediaCard                                                                                   | Sign-in, library, search, favorites, settings, player, states | `heroItemCount: 6`, `cardShape: 'mixed'`                                       | Anton, Chakra Petch                 |
+| Theme               | Own components                                                                                                                                         | From Classic                                                                | Options                                                                        | Font                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------- |
+| Classic (`default`) | all (reference)                                                                                                                                        | –                                                                           | –                                                                              | Inter                               |
+| Neon Grid           | AppShell, LoginPage, ProfileSelect, HomePage, ItemDetailPage, SeriesPage, SearchPage, PlayerOverlay, ResumePrompt, Hero, Row, MediaCard, Toast, states | Library, favorites, picker wheel, settings                                  | `heroItemCount: 6`                                                             | Orbitron, Rajdhani, Share Tech Mono |
+| Crimson             | AppShell, ProfileSelect, HomePage, ItemDetailPage, SeriesPage, SearchPage, PlayerOverlay, Hero, Row, MediaCard                                         | Sign-in, library, favorites, picker wheel, settings, states                 | `detailPresentation: 'modal'`, `heroItemCount: 1`, `cardShape: 'landscape'`    | Inter                               |
+| Glass               | AppShell, HomePage, ItemDetailPage, SeriesPage, SearchPage, PlayerOverlay, Hero, Row, MediaCard                                                        | Sign-in, library, favorites, picker wheel, settings, states                 | `heroItemCount: 6`                                                             | Inter                               |
+| Horizon             | AppShell, HomePage, ItemDetailPage, SeriesPage, SearchPage, PlayerOverlay, Hero, Row, MediaCard                                                        | Sign-in, library, favorites, picker wheel, settings, states                 | `heroItemCount: 6`, `cardShape: 'landscape'`                                   | Figtree                             |
+| Constellation       | AppShell, HomePage, ItemDetailPage, SeriesPage, SearchPage, PlayerOverlay, Hero, Row, MediaCard                                                        | Sign-in, library, favorites, picker wheel, settings, states                 | `heroItemCount: 6`, `cardShape: 'landscape'`                                   | Nunito Sans                         |
+| Cobalt              | AppShell, HomePage, ItemDetailPage, SeriesPage, Hero, Row, MediaCard                                                                                   | Sign-in, library, search, favorites, picker wheel, settings, player, states | `heroItemCount: 6`, `cardShape: 'mixed'`                                       | Manrope                             |
+| Onyx                | AppShell, HomePage, ItemDetailPage, SeriesPage, Hero, Row, MediaCard                                                                                   | Sign-in, library, search, favorites, picker wheel, settings, player, states | `heroItemCount: 6`, `cardShape: 'landscape'`, home with `topRated`, `upcoming` | Instrument Sans                     |
+| Moon                | AppShell, HomePage, ItemDetailPage, SeriesPage, Hero, Row, MediaCard                                                                                   | Sign-in, library, search, favorites, picker wheel, settings, player, states | `heroItemCount: 6`, `cardShape: 'mixed'`                                       | Anton, Chakra Petch                 |
 
 Pictures of every theme are in the [README](../README.md#themes), the decisions on each theme in CLAUDE.md §12.
 

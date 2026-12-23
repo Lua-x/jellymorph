@@ -115,6 +115,7 @@ export interface ThemeComponents {
   SeriesPage: ComponentType<SeriesPageProps>;
   SearchPage: ComponentType<SearchPageProps>;
   FavoritesPage: ComponentType<FavoritesPageProps>;
+  PickerPage: ComponentType<PickerPageProps>;
   SettingsPage: ComponentType<SettingsPageProps>;
   PlayerOverlay: ComponentType<PlayerOverlayProps>;
   Hero: ComponentType<HeroProps>;
@@ -167,6 +168,11 @@ On start, the container writes `config.js` (`window.__APP_CONFIG__`). The app re
 ### Search
 
 - Live search with debounce, results grouped by type, usable with a remote control
+
+### Picker wheel (added 2026-12-23)
+
+- A page of its own in the navigation for when nobody knows what to watch: choose the libraries that take part (none chosen = all of them), spin the wheel, play the random title it stops at
+- Other random titles on request; usable with a remote control; with reduced motion the title appears at once
 
 ### Player
 
@@ -363,7 +369,8 @@ From here on: phase n → next minor version (1.x.0), bug fixes as a patch (1.x.
 - [x] Phase 16 – Theme onyx (§6) → v1.4.0 _(done 2026-10-25, approved 2026-10-25; tags `v1.3.0`, `v1.4.0` and `v1.4.1` set by the user)_
 - [x] Phase 17 – Own themes as plugins: a public, versioned theme interface, loading at runtime from the mounted folder, a starter template for building, choosing installed themes in the settings. Security concept: plugin themes are code with access to the session; only the container admin may install them. → v1.5.0 (moved from phase 15 on 2026-10-25, see §12) _(done 2026-10-25, approved 2026-10-26)_
 - [x] Phase 18 – Theme moon (§6) → v1.6.0 _(done 2026-10-26, renamed from "Moonshot" and approved 2026-10-30)_
-- [x] Phase 19 – Desktop apps for Windows, macOS and Linux: the web app in a Qt shell, playback through mpv, installers for all three systems → v1.7.0. Plan in docs/desktop.md _(plan approved 2026-12-10, done 2026-12-12: 19.1 shell, 19.2 mpv playback, 19.3 installers, 19.4 polish; the Windows app tried locally, the macOS and Linux apps are first built in the release run)_
+- [x] Phase 19 – Desktop apps for Windows, macOS and Linux: the web app in a Qt shell, playback through mpv, installers for all three systems → v1.7.0. Plan in docs/desktop.md _(plan approved 2026-12-10, done 2026-12-12: 19.1 shell, 19.2 mpv playback, 19.3 installers, 19.4 polish; the Windows app tried locally, the macOS and Linux apps are first built in the release run; published with 1.8.0)_
+- [x] Phase 20 – Picker wheel (§5): a page that draws a random title from the chosen libraries, in every theme → v1.8.0 _(user request and done 2026-12-23; the user asked for the release on GitHub the same day)_
 
 Apps for every platform are planned since 2026-12-10 (user decision), starting with the desktop; this replaces the decision of 2026-10-14. Not planned: SSO.
 
@@ -582,6 +589,17 @@ Claude Code records important architecture decisions and deviations here, with r
   - **Context menu** only in text fields and for selected text, with Qt's German texts built in.
   - **Ubuntu 24.04** blocks the user namespaces of the web view's sandbox for an AppImage. The README names the switch `QTWEBENGINE_DISABLE_SANDBOX=1`; the release run lifts the rule (`kernel.apparmor_restrict_unprivileged_userns=0`) for its smoke test. Whether the app should switch the sandbox off by itself in that case is the user's decision.
 - **2026-12-12 – A preview of the Windows app on Forgejo** (user decision: the download belongs on the user's Forgejo, not on a page in the app): the release "Jellymorph 1.7.0 (preview)" with the tag `preview-1.7.0` on `a39a2e2` (set with the user's OK), marked as a pre-release, with the Windows setup attached; anybody who reaches the Forgejo can download it without signing in. Releases need more than the SSH key, so the user created an API token for Claude (repository read and write), kept only in the local profile. Preview tags do not start with `v`, so a later mirror to GitHub would not start the release run there. The macOS and Linux apps exist only after the release run on GitHub.
+- **2026-12-23 – Phase 20, picker wheel** (user request: a tab with a wheel that draws at random what to watch, with the top categories chosen beforehand):
+  - **Top categories are the Jellyfin libraries** (movies, series, anime …), without the collections, whose titles are in the others anyway. No library chosen means that all take part, so one tap is enough for "movies only".
+  - **Twelve titles,** the most a wheel shows with readable names. Every library taking part sends random ones (`sortBy: Random`), and they are taken in turn: a library with 40 titles gets as much room as one with 4,000. "Spin" draws from the wheel as it is, "Other titles" fills it anew. The wheel shows names only; just the drawn title loads its poster (sleeping disks, 1.4.1).
+  - **State:** the choice and the drawn title are in the URL, the titles in the query cache with `staleTime: 'static'`. Live updates never swap the wheel under the user, and Back from the details or the player finds it as it was (`gcTime`: 10 minutes).
+  - **One component for every theme:** the new slot `PickerPage` exists only in Classic and takes the theme's tokens. The segments mix the accent into the surface; yellow turned olive there, so Neon Grid and Moon set `--wheel-tint` (magenta, red). Name contrast at least 7.3:1 in every color scheme.
+  - **The wheel** is a list of names over a conic gradient, turned with `transform` in one CSS transition (five turns, 4.5 s): the title is drawn first, then the wheel turns to it. No canvas, no dependency.
+  - **Names:** the tab is called "Zufall" / "Random". "Glücksrad" is the title of a TV show and "Picker Wheel" the name of a service, so neither appears in the UI (§2).
+  - **Found while checking:** the turned wheel is a square whose corners made phone pages wider (`overflow-x: clip` on its frame). In TV mode → led from the wheel to a library instead of "Play", because that lay closer; ← and → now go straight from the wheel to the result and back. The phone bars had exactly three columns; they take as many as there are entries now.
+  - **Found by the test suite:** with a fourth fixed entry, the bar no longer fitted on narrow tablets (Moon's was already too wide below 700 px), so `OverflowNav` now also folds the fixed entries into "More", after the libraries (this replaces "home, search and favorites always stay" of phase 12). And the stages of Moon, Cobalt, Onyx and Horizon mounted only the neighboring texts and changed their height with the title (Moon by up to 89 px, which moved the tabs away from under the pointer); every text with its title logo stays mounted now, the large pictures still load only for the neighbors.
+  - **Tests:** `e2e/picker.spec.ts` (desktop and mobile: spin, the title under the pointer is the drawn one, Back, play, no sideways overflow; chosen libraries; reduced motion with axe; arrow keys in TV mode), the wheel in the axe check of every page, a unit test for taking turns, the bars at tablet widths and the height of the stages in `e2e/long-content.spec.ts`. Screenshots `p1-…p2-picker-*` in every theme.
+- **2026-12-23 – 1.8.0 on GitHub** (user request: "push it to the GitHub release too"): a release there only comes from a tag, so Claude sets `v1.8.0` this time. 1.7.0 never reached GitHub; its desktop apps are part of this release. As with phase 18, `main` gets phase 19 as one commit, because the release notes list the commits; its single steps stay on the branch `phase-19-desktop` on Forgejo, where the preview tag points.
 - **2026-10-07 – MSW 3 through the Vite plugin `msw/vite` in `worker-only` mode.** It serves `mockServiceWorker.js` in the dev server and puts it into `dist/` on build. The file is therefore not in the repo and always matches the installed MSW version. It is started through the stable `setupWorker` API, not the experimental `virtual:msw`.
 
 - **2026-10-07 – SDK 1.0.0 despite the minimum version 10.10.** `@jellyfin/sdk` 1.0.0 is generated against the OpenAPI of Jellyfin 12.0 (classes renamed, e.g. `ItemsApi` → `LibraryApi`, `PlaystateApi` → `SessionApi`). A comparison of all endpoint paths with SDK 0.11.0 (= Jellyfin 10.10) shows: every path the client needs exists unchanged in 10.10. The SDK's `MINIMUM_VERSION` is still 10.10.0. Details: docs/architecture.md §1.2.

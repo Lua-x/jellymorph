@@ -145,6 +145,18 @@
       "videos": "Videos"
     }
   },
+  "picker": {
+    "title": "Was schauen wir heute?",
+    "libraries": "Auf dem Rad",
+    "all": "Alle",
+    "wheel": "Titel auf dem Rad",
+    "spin": "Drehen",
+    "refill": "Andere Titel",
+    "undecided": "Unentschlossen?",
+    "hint": "Wähle aus, was infrage kommt, und dreh am Rad. Hier steht dann dein Titel.",
+    "spinning": "Das Rad dreht sich …",
+    "result": "Ausgewählt: {{name}}"
+  },
   "admin": {
     "edit": "Bearbeiten",
     "menu": "Verwaltung von „{{name}}“",

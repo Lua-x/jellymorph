@@ -22,6 +22,9 @@ const SearchRoute = lazy(() =>
 const FavoritesRoute = lazy(() =>
   import('./FavoritesRoute').then((module) => ({ default: module.FavoritesRoute })),
 );
+const PickerRoute = lazy(() =>
+  import('./PickerRoute').then((module) => ({ default: module.PickerRoute })),
+);
 const SettingsRoute = lazy(() =>
   import('./SettingsRoute').then((module) => ({ default: module.SettingsRoute })),
 );
@@ -49,6 +52,7 @@ export function ShellRoutes() {
             <Route path="/item/:itemId" element={<ItemRoute />} />
             <Route path="/search" element={<SearchRoute />} />
             <Route path="/favorites" element={<FavoritesRoute />} />
+            <Route path="/picker" element={<PickerRoute />} />
             <Route path="/settings" element={<SettingsRoute />} />
             <Route path="*" element={<NotFoundRoute />} />
           </Routes>

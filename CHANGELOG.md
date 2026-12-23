@@ -2,6 +2,20 @@
 
 All notable changes to Jellymorph. Versions follow [Semantic Versioning](https://semver.org/). The release notes on GitHub are also generated automatically from the commits.
 
+## 1.8.0 – 2026-12-23
+
+A picker wheel for evenings when nobody can decide.
+
+### New
+
+- **Picker wheel**, the new entry "Random" in the navigation of every theme: choose the libraries that take part, or leave it at all of them, and spin. Twelve random titles are on the wheel, taken from the libraries in turn, so a small library gets the same share as a big one. The title it stops at shows its poster, facts and overview, ready to play; "Other titles" fills the wheel anew. It works with mouse, touch, keyboard and remote control, and with reduced motion the title shows at once. Like every navigation entry it can be moved or hidden under _Settings → Arrangement_.
+- For theme authors: the new slot `PickerPage`. Classic's wheel takes the colors of every theme, plugins included; the optional token `--wheel-tint` colors its segments.
+
+### Fixed
+
+- On narrow tablets in portrait, Moon's navigation ran into the search button. When the bar is too narrow, home, favorites and "Random" now move into the "More" menu too, after the libraries.
+- The title stages of Moon, Cobalt, Onyx and Horizon became taller or shorter with the next title, and everything below them jumped. They now keep the height of their longest text.
+
 ## 1.7.0 – 2026-12-12
 
 Desktop apps for Windows, macOS and Linux.

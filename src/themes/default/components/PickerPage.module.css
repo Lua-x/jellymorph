@@ -1,0 +1,206 @@
+/* The result moves below the wheel by itself where both do not fit next to each other. */
+.stage {
+  /* The whole wheel stays on screen below the heading and the libraries. */
+  --size: min(40rem, max(20rem, 100dvh - 22rem - 2 * var(--overscan-y)));
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2rem clamp(2rem, 4vw, 5rem);
+}
+
+.machine {
+  display: grid;
+  flex: 0 1 var(--size);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 1.25rem;
+}
+
+.frame {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  /* The turning wheel is a square: its corners would make the page of a phone wider. */
+  overflow-x: clip;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 0.375rem var(--color-surface-raised),
+    0 0 0 0.4375rem var(--color-border),
+    var(--shadow-card);
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+.frame[data-refreshing='true'] {
+  opacity: 0.6;
+}
+
+.wheel {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(var(--color-border) 0 0.4deg, transparent 0 var(--segment)),
+    repeating-conic-gradient(
+      color-mix(in srgb, var(--wheel-tint, var(--color-accent)) 36%, var(--color-surface)) 0
+        var(--segment),
+      var(--color-surface-raised) 0 calc(2 * var(--segment))
+    );
+  list-style: none;
+}
+
+/* A push, then a long run-out. */
+.wheel[data-spinning='true'] {
+  transition: transform 4.5s cubic-bezier(0.12, 0.7, 0.1, 1);
+  will-change: transform;
+}
+
+/* The segment of the drawn title lights up. */
+.wheel[data-landed='true']::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from calc(var(--picked) * var(--segment)),
+    var(--color-accent) 0 var(--segment),
+    transparent 0
+  );
+  content: '';
+  animation: light var(--duration-slow) var(--ease-standard) both;
+}
+
+/* Every title is a line from the center to the rim, turned into its segment. */
+.wheel li {
+  position: absolute;
+  top: calc(50% - 0.65em);
+  left: 50%;
+  width: 50%;
+  padding: 0 5cqi 0 15cqi;
+  overflow: hidden;
+  font-size: clamp(0.75rem, 3cqi, 1.25rem);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform-origin: 0 50%;
+}
+
+.wheel li[data-picked='true'] {
+  color: var(--color-on-accent);
+}
+
+.pointer {
+  position: absolute;
+  top: -1rem;
+  left: calc(50% - 1rem);
+  border: 1rem solid transparent;
+  border-top: 2rem solid var(--color-text);
+  border-bottom: 0;
+  filter: drop-shadow(0 0.125rem 0.1875rem rgb(0 0 0 / 45%));
+}
+
+button.hub {
+  width: 25cqi;
+  height: 25cqi;
+  padding: 0;
+  border: 0.375rem solid var(--color-surface-raised);
+  border-radius: 50%;
+  font-size: clamp(0.875rem, 3.6cqi, 1.5rem);
+}
+
+button.hub[aria-disabled='true'] {
+  cursor: default;
+}
+
+.result,
+.waiting {
+  flex: 1 1 20rem;
+  align-self: center;
+  min-width: 0;
+  max-width: 42rem;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: clamp(7rem, 28%, 14rem) minmax(0, 1fr);
+  gap: 0.75rem clamp(1rem, 2vw, 1.75rem);
+  /* Clear of the bar at the top. */
+  scroll-margin-block: 5.5rem 1rem;
+  animation: arrive var(--duration-slow) var(--ease-emphasized) both;
+}
+
+.poster {
+  grid-row: 1 / 3;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.about {
+  display: grid;
+  grid-column: 2;
+  align-content: end;
+  gap: 0.75rem;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.actions {
+  grid-column: 2;
+  align-content: start;
+}
+
+@media (max-width: 48rem) {
+  /* The bar at the bottom of phones. */
+  .result {
+    scroll-margin-bottom: 5.5rem;
+  }
+
+  .poster {
+    grid-row: auto;
+  }
+
+  .about {
+    align-content: center;
+  }
+
+  .actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@keyframes light {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+:global([data-motion='reduced']) :is(.frame, .wheel, .result),
+:global([data-motion='reduced']) .wheel::before {
+  animation: none;
+  transition: none;
+}

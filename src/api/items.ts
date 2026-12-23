@@ -17,6 +17,7 @@ import type {
   FavoriteGroupKind,
   Genre,
   ItemDetail,
+  Library,
   LibraryKind,
   MediaItem,
   SearchGroupKind,
@@ -222,6 +223,27 @@ export async function fetchGenres(api: Api, signal?: AbortSignal): Promise<Genre
   );
   const urls = imageUrls(api);
   return (data.Items ?? []).map((genre) => toGenre(genre, urls));
+}
+
+/** Random titles of one library for the picker wheel; a set is not something to watch. */
+export async function fetchRandomTitles(
+  api: Api,
+  library: Pick<Library, 'id' | 'kind'>,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<MediaItem[]> {
+  const { data } = await getLibraryApi(api).getItems(
+    {
+      ...cardQuery,
+      parentId: library.id,
+      includeItemTypes: libraryItemTypes(library.kind).filter((type) => type !== 'BoxSet'),
+      recursive: true,
+      sortBy: ['Random'],
+      limit,
+    },
+    { signal },
+  );
+  return mapItems(api, data.Items);
 }
 
 export type SortField = 'name' | 'dateAdded' | 'year' | 'rating';

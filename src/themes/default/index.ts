@@ -10,6 +10,7 @@ import { ItemDetailPage } from './components/ItemDetailPage';
 import { LibraryPage } from './components/LibraryPage';
 import { LoginPage } from './components/LoginPage';
 import { MediaCard } from './components/MediaCard';
+import { PickerPage } from './components/PickerPage';
 import { PlayerOverlay } from './components/PlayerOverlay';
 import { ProfileSelect } from './components/ProfileSelect';
 import { ResumePrompt } from './components/ResumePrompt';
@@ -34,6 +35,7 @@ export const theme: CompleteThemeModule = {
     SeriesPage,
     SearchPage,
     FavoritesPage,
+    PickerPage,
     SettingsPage,
     PlayerOverlay,
     ResumePrompt,

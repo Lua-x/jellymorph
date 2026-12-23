@@ -1,12 +1,20 @@
 export type NavIcon =
-  'home' | 'search' | 'favorites' | 'movies' | 'shows' | 'collections' | 'videos' | 'folder';
+  | 'home'
+  | 'search'
+  | 'favorites'
+  | 'picker'
+  | 'movies'
+  | 'shows'
+  | 'collections'
+  | 'videos'
+  | 'folder';
 
 export interface NavItem {
   id: string;
   label: string;
   to: string;
   icon: NavIcon;
-  /** 'main' = always visible (home, search, favorites); 'library' = one per library. */
+  /** 'main' = always visible (home, search, favorites, picker wheel); 'library' = one per library. */
   group: 'main' | 'library';
 }
 

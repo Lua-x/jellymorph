@@ -102,6 +102,13 @@ for (const theme of THEMES) {
     const person = await firstId(page, '/Persons');
     await audit(page, `/person/${person}`, filled);
     await audit(page, '/favorites', heading('Favoriten'));
+    // The wheel with a drawn title, which shows at once without motion.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await audit(page, '/picker', async () => {
+      await page.getByRole('button', { name: 'Drehen' }).click();
+      await expect(page.getByRole('button', { name: 'Abspielen' })).toBeVisible();
+    });
+    await page.emulateMedia({ reducedMotion: null });
     await audit(page, '/search', async () => {
       await expect(page.getByRole('searchbox')).toBeVisible();
     });

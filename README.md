@@ -17,7 +17,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0" /></a>
 </p>
 
-> **Version 1.7:** desktop apps for Windows, macOS and Linux that play through mpv, next to nine themes and your own as plugins, the full feature set, administration of single titles for administrators and your own arrangement and styling. What changed is in the [changelog](CHANGELOG.md).
+> **Version 1.8:** a picker wheel for evenings when nobody can decide and desktop apps for Windows, macOS and Linux that play through mpv, next to nine themes and your own as plugins, the full feature set, administration of single titles for administrators and your own arrangement and styling. What changed is in the [changelog](CHANGELOG.md).
 
 ## Themes
 
@@ -112,6 +112,7 @@ The pictures show the demo mode with made-up titles and generated artwork.
 - **Home page:** continue watching, next up, new per library, favorites, collections and genres, in the order of your Jellyfin libraries; Onyx adds the best rated titles and the upcoming episodes.
 - **Libraries:** a fast grid even with thousands of titles, sorting, filters (genre, year, watched, favorites) and an A–Z jump bar.
 - **Details and series:** cast, audio and subtitle tracks, trailers, seasons, episodes with progress, the next episode highlighted. Live search, grouped by type.
+- **Picker wheel:** for evenings when nobody can decide. Choose the libraries that take part, spin, and play the random title the wheel stops at. "Other titles" fills it anew.
 - **Player:** plays directly where the browser can, otherwise through HLS transcoding. Audio and subtitle choice (picture subtitles are burned in), quality, speed, full screen, picture-in-picture, preview thumbnails on the timeline, "Skip intro", next episode with countdown. Progress goes back to Jellyfin, so "Continue watching" is right on every device.
 - **Administration (for administrators):** an "Edit" menu on every detail page: identify, edit metadata, choose, upload or delete pictures, search, upload or delete subtitles, refresh metadata, delete the item. Plus "Scan library" and a link to Jellyfin's dashboard in the profile menu (you sign in there once with your Jellyfin account). Other users see none of this.
 - **Arrangement:** order and visibility of the home page areas, the navigation and the buttons and details on detail pages, by dragging or with the arrow keys. Administrators set a default for everybody; own arrangements take precedence.

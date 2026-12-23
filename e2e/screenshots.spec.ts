@@ -1346,4 +1346,35 @@ test.describe('screenshots @shots', () => {
       });
     });
   }
+
+  /** The picker wheel (phase 20) in every theme, as it waits and with a drawn title. */
+  for (const viewport of VIEWPORTS) {
+    test.describe(`picker ${String(viewport.width)}x${String(viewport.height)}`, () => {
+      test.use({ viewport });
+
+      for (const [name, id] of [
+        ['Classic', 'default'],
+        ['Neon Grid', 'neon-grid'],
+        ['Crimson', 'crimson'],
+        ['Glass', 'glass'],
+        ['Horizon', 'horizon'],
+        ['Constellation', 'constellation'],
+        ['Cobalt', 'cobalt'],
+        ['Onyx', 'onyx'],
+        ['Moon', 'moon'],
+      ] as const) {
+        test(`picker wheel in ${name}`, async ({ page }) => {
+          await signInAs(page, 'Alex');
+          if (id !== 'default') await chooseTheme(page, name, id);
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await page.goto('/picker');
+          await expect(page.getByRole('list', { name: 'Titel auf dem Rad' })).toBeVisible();
+          await shoot(page, `p1-picker-${id}`);
+          await page.getByRole('button', { name: 'Drehen' }).click();
+          await expect(page.getByRole('button', { name: 'Abspielen' })).toBeVisible();
+          await shoot(page, `p2-picker-${id}-result`);
+        });
+      }
+    });
+  }
 });

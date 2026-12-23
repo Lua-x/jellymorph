@@ -40,4 +40,6 @@ export const queryKeys = {
   search: (key: SessionKey, term: string, kind: string) =>
     [...user(key), 'search', term, kind] as const,
   favorites: (key: SessionKey) => [...user(key), 'favorites'] as const,
+  picker: (key: SessionKey, libraryIds: readonly string[]) =>
+    [...user(key), 'picker', ...libraryIds] as const,
 };

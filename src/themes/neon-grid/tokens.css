@@ -44,6 +44,7 @@
   --ng-magenta: #ff3bdc;
   --ng-cyan: #3ff2ff;
   --ng-yellow: #ffd23f;
+  --wheel-tint: var(--ng-magenta);
   --ng-line: rgb(63 242 255 / 24%);
   --ng-line-strong: rgb(63 242 255 / 55%);
   --ng-cut: 0.875rem;

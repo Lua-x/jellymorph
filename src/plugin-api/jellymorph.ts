@@ -13,6 +13,7 @@ export type * from '@/themes/contract';
 export type * from '@/domain/types';
 export type { NavIcon, NavItem, NavModel } from '@/navigation/nav-model';
 export type { DetailLayout } from '@/hooks/useLayout';
+export type { PickerModel } from '@/hooks/usePicker';
 export type { PlayerModel } from '@/player/model';
 export type { SettingsModel, ThemeChoice } from '@/settings/model';
 export { DETAIL_ACTIONS, FACTS, HOME_AREAS } from '@/domain/layout';
