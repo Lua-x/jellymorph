@@ -17,7 +17,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0" /></a>
 </p>
 
-> **Version 1.6:** nine themes, now with Moon, and your own as plugins, the full feature set, administration of single titles for administrators and your own arrangement and styling. What changed is in the [changelog](CHANGELOG.md).
+> **Version 1.7:** desktop apps for Windows, macOS and Linux that play through mpv, next to nine themes and your own as plugins, the full feature set, administration of single titles for administrators and your own arrangement and styling. What changed is in the [changelog](CHANGELOG.md).
 
 ## Themes
 
@@ -120,6 +120,7 @@ The pictures show the demo mode with made-up titles and generated artwork.
 - **Accessibility:** contrast according to WCAG AA, focus at least as clear as hover, reduced motion on request or by system setting. Every page of every theme is checked automatically with axe.
 - **Languages:** German and English.
 - **Operation:** a small Docker image for amd64 and arm64 that runs without root and read-only, with a strict Content Security Policy.
+- **Desktop apps:** the same interface as an app for Windows, macOS and Linux, with playback through mpv (see below).
 
 ## Running with Docker
 
@@ -196,6 +197,26 @@ volumes:
 | `1.2.3`, `1.2` | a specific version, or the newest patch version                |
 | `1`            | newest version with the same major version (from 1.0)          |
 | `edge`         | every state of `main` after a passing CI, not for everyday use |
+
+## Desktop apps
+
+Jellymorph also comes as an app for Windows, macOS and Linux: the same interface and themes, with playback through [mpv](https://mpv.io). It plays practically every file directly (HEVC and HDR with tone mapping, DTS, TrueHD), draws every kind of subtitle itself instead of burning it in, and switches audio tracks without a new stream. The app talks to your Jellyfin server directly; it needs neither the container nor its proxy.
+
+Every [release](https://github.com/Lua-x/jellymorph/releases) carries the apps:
+
+| System                            | File                                         | First start                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows 10 or 11 (x64)            | `Jellymorph-<version>-windows-x64-setup.exe` | Installs for your user, without administrator rights. As long as the setup is not signed, SmartScreen warns about it: _More info → Run anyway_.                                                                                                                                                                                       |
+| macOS 15 or newer (Apple Silicon) | `Jellymorph-<version>-macos-arm64.dmg`       | Drag Jellymorph into _Applications_. The app is not notarized yet, so macOS refuses the first start; then choose _Open Anyway_ under _System Settings → Privacy & Security_.                                                                                                                                                          |
+| Linux (x64, glibc 2.39 or newer)  | `Jellymorph-<version>-linux-x86_64.AppImage` | Make the file executable (`chmod +x`) and start it. Without FUSE on the system, start it with `--appimage-extract-and-run`. Ubuntu 24.04 and newer block the sandbox of the web view for apps outside the package manager: if the app closes at once, start it with `QTWEBENGINE_DISABLE_SANDBOX=1` (this switches that sandbox off). |
+
+On the first start you enter your server's address, as in the browser. After that:
+
+- The media keys of your keyboard and headset and the system's media controls (the Windows media overlay, macOS's Now Playing, the media widgets of Linux desktops) play, pause, stop and skip to the next episode, also while the app is in the background.
+- F11 (Control-Command-F on macOS) switches the whole app to full screen. The window opens again where you left it.
+- Links that leave Jellymorph, such as the server administration, open in your browser.
+
+How the apps are built is described in [docs/desktop.md](docs/desktop.md).
 
 ## Trying it without a server (demo mode)
 

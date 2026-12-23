@@ -32,6 +32,8 @@ export interface PlaybackRequest {
   fallback: FallbackLevel;
   /** Burn the chosen subtitle into the picture (styled subtitles on request). */
   burnInSubtitle: boolean;
+  /** The desktop app's mpv: renders every subtitle format and switches the file's tracks. */
+  nativeTracks?: boolean;
 }
 
 export interface PlaybackPlan {
@@ -49,6 +51,8 @@ export interface PlaybackPlan {
   subtitleIndex: number | null;
   /** The chosen subtitle is part of the picture; no text track is needed. */
   subtitleBurnedIn: boolean;
+  /** Subtitles the server offers as separate files, by stream index (mpv loads them itself). */
+  subtitleUrls: Map<number, string>;
   /** Further fallback levels are possible for this source. */
   canFallBack: boolean;
 }
@@ -87,7 +91,7 @@ export function playerErrorKind(error: unknown): PlayerErrorKind {
 
 const STYLED_CODECS = new Set(['ass', 'ssa']);
 
-function toTrack(stream: MediaStream): PlayerTrack {
+function toTrack(stream: MediaStream, nativeTracks: boolean): PlayerTrack {
   const codec = stream.Codec?.toLowerCase() ?? null;
   return {
     index: stream.Index ?? 0,
@@ -96,8 +100,11 @@ function toTrack(stream: MediaStream): PlayerTrack {
     codec,
     isDefault: stream.IsDefault ?? false,
     isForced: stream.IsForced ?? false,
-    burnIn: stream.DeliveryMethod === 'Encode' || stream.IsTextSubtitleStream === false,
-    styled: codec !== null && STYLED_CODECS.has(codec),
+    // mpv shows image subtitles and styles itself; the server only burns in what it must.
+    burnIn:
+      stream.DeliveryMethod === 'Encode' ||
+      (!nativeTracks && stream.IsTextSubtitleStream === false),
+    styled: !nativeTracks && codec !== null && STYLED_CODECS.has(codec),
   };
 }
 
@@ -114,8 +121,20 @@ export function planFor(
   playSessionId: string,
 ): PlaybackPlan {
   const streams = source.MediaStreams ?? [];
-  const audioTracks = streams.filter((stream) => stream.Type === 'Audio').map(toTrack);
-  const subtitleTracks = streams.filter((stream) => stream.Type === 'Subtitle').map(toTrack);
+  const nativeTracks = request.nativeTracks === true;
+  const audioTracks = streams
+    .filter((stream) => stream.Type === 'Audio')
+    .map((stream) => toTrack(stream, nativeTracks));
+  const subtitleStreams = streams.filter((stream) => stream.Type === 'Subtitle');
+  const subtitleTracks = subtitleStreams.map((stream) => toTrack(stream, nativeTracks));
+  const subtitleUrls = new Map<number, string>();
+  for (const stream of subtitleStreams) {
+    if (stream.DeliveryMethod !== 'External' || !stream.DeliveryUrl) continue;
+    const url = stream.IsExternalUrl
+      ? stream.DeliveryUrl
+      : withApiKey(`${api.basePath}${stream.DeliveryUrl}`, api.accessToken);
+    subtitleUrls.set(stream.Index ?? 0, url);
+  }
   const mediaSourceId = source.Id ?? request.itemId;
 
   const audioIndex =
@@ -168,6 +187,7 @@ export function planFor(
     subtitleIndex: subtitle?.index ?? null,
     subtitleBurnedIn:
       subtitle !== null && (subtitle.burnIn || (request.burnInSubtitle && method === 'transcode')),
+    subtitleUrls,
     canFallBack: request.fallback < 2 && source.SupportsTranscoding === true,
   };
 }

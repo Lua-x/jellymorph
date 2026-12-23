@@ -5,3 +5,5 @@ test-results
 artifacts
 package-lock.json
 LICENSE
+desktop/build
+desktop/.deps

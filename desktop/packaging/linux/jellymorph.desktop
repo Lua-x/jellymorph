@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Jellymorph
+Comment=Jellyfin client whose themes change the whole interface
+Comment[de]=Jellyfin-Client, dessen Themes die ganze Oberfläche verwandeln
+Exec=jellymorph
+Icon=jellymorph
+Terminal=false
+Categories=AudioVideo;Video;Player;

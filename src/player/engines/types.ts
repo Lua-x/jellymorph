@@ -1,4 +1,5 @@
-export type EngineKind = 'native' | 'hlsjs';
+/** mpv belongs to the desktop app; the others play in the page's <video> element. */
+export type EngineKind = 'native' | 'hlsjs' | 'mpv';
 
 /** Why an engine gave up; the controller decides whether to fall back (§9.11). */
 export type EngineFailure = 'network' | 'format' | 'decode' | 'unknown';

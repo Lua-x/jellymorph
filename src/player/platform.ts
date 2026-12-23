@@ -1,9 +1,12 @@
 /**
  * Operating system integration (docs/architecture.md §9.12): Media Session for hardware keys,
- * headsets and lock screens, and a screen wake lock while a video plays.
+ * headsets and lock screens, and a screen wake lock while a video plays. The desktop app's shell
+ * has its own connection to the system's media controls (desktop/src/SystemMedia.h).
  */
 import type { MediaItem } from '@/domain/types';
 import { sizedImageUrl } from '@/ui/image-url';
+
+import { connectNativePlayer, isDesktopApp } from './desktop';
 
 export interface MediaSessionHandlers {
   play: () => void;
@@ -23,15 +26,42 @@ function artwork(item: MediaItem): MediaImage[] {
   }));
 }
 
+/** The handlers the shell's media controls call; null while nothing plays. */
+let desktopHandlers: MediaSessionHandlers | null = null;
+let desktopListening = false;
+
+function showInDesktopShell(
+  title: string,
+  subtitle: string,
+  artwork: string,
+  handlers: MediaSessionHandlers | null,
+): void {
+  desktopHandlers = handlers;
+  void connectNativePlayer().then((player) => {
+    if (!desktopListening) {
+      desktopListening = true;
+      player.mediaAction.connect((action) => {
+        const actions: Record<string, (() => void) | null | undefined> = {
+          play: desktopHandlers?.play,
+          pause: desktopHandlers?.pause,
+          stop: desktopHandlers?.stop,
+          next: desktopHandlers?.next,
+        };
+        actions[action]?.();
+      });
+    }
+    player.setMediaInfo(title, subtitle, artwork, Boolean(handlers?.next));
+  });
+}
+
 export function setMediaSession(item: MediaItem, handlers: MediaSessionHandlers): void {
+  const subtitle = item.episode?.seriesName ?? (item.year ? String(item.year) : '');
+  const images = artwork(item);
+  if (isDesktopApp) showInDesktopShell(item.name, subtitle, images[0]?.src ?? '', handlers);
   if (!('mediaSession' in navigator)) return;
   const session = navigator.mediaSession;
   try {
-    session.metadata = new MediaMetadata({
-      title: item.name,
-      artist: item.episode?.seriesName ?? (item.year ? String(item.year) : ''),
-      artwork: artwork(item),
-    });
+    session.metadata = new MediaMetadata({ title: item.name, artist: subtitle, artwork: images });
   } catch {
     // MediaMetadata can be missing in embedded browsers.
   }
@@ -82,6 +112,7 @@ export function updateMediaSessionPosition(duration: number, position: number, r
 }
 
 export function clearMediaSession(): void {
+  if (isDesktopApp) showInDesktopShell('', '', '', null);
   if (!('mediaSession' in navigator)) return;
   navigator.mediaSession.metadata = null;
   for (const action of [

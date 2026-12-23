@@ -1,16 +1,19 @@
 /**
  * One playback of one item (docs/architecture.md §9.2): asks the server for a stream, runs an
- * engine on the <video> element, reports progress, switches streams for track and quality
- * changes and falls back to transcoding when the browser cannot play a stream (§9.11).
+ * engine on the <video> element (or mpv in the desktop app), reports progress, switches streams
+ * for track and quality changes and falls back to transcoding when a stream cannot be played
+ * (§9.11).
  */
 import type { Api } from '@jellyfin/sdk/lib/api';
 import type { MediaItem } from '@/domain/types';
 import { getCapabilities, hlsEngine, type BrowserCapabilities } from './capabilities';
-import { buildDeviceProfile } from './device-profile';
+import { buildDeviceProfile, buildMpvProfile } from './device-profile';
 import { createEngine as defaultCreateEngine } from './engines';
 import type { EngineFactory, EngineFailure, PlaybackEngine } from './engines';
+import { createMpvEngine } from './engines/mpv';
 import { fetchPlaybackItem } from './item';
 import type { PlayerSegment, PlayerState } from './model';
+import { MpvMedia, type PlayerMedia } from './mpv-media';
 import { fetchNextEpisode, NEXT_UP_COUNTDOWN_SECONDS, nextUpStart } from './next-episode';
 import {
   automaticBitrate,
@@ -40,7 +43,7 @@ export interface ControllerOptions {
   deviceId: string;
   itemId: string;
   startSeconds: number;
-  video: HTMLVideoElement;
+  video: PlayerMedia;
   /** Element shown full screen (player stage), so the overlay stays visible. */
   stage: HTMLElement;
   /** Shows the last frame while a new stream loads. */
@@ -73,7 +76,8 @@ const STALL_WITHOUT_BUFFER_MS = 30_000;
 export class PlaybackController {
   private readonly lifetime = new AbortController();
   private readonly reporter: PlaybackReporter;
-  private readonly subtitles: SubtitleTrack;
+  /** Text subtitles of the <video> element; mpv renders its own. */
+  private readonly subtitles: SubtitleTrack | null;
   private readonly wakeLock: ScreenWakeLock;
   private readonly createEngine: EngineFactory;
   private readonly capabilities: () => Promise<BrowserCapabilities>;
@@ -104,7 +108,7 @@ export class PlaybackController {
     this.createEngine = options.createEngine ?? defaultCreateEngine;
     this.capabilities = options.capabilities ?? getCapabilities;
     this.reporter = new PlaybackReporter(options.api, () => this.snapshot());
-    this.subtitles = new SubtitleTrack(options.video);
+    this.subtitles = options.video instanceof MpvMedia ? null : new SubtitleTrack(options.video);
     this.wakeLock = new ScreenWakeLock(this.lifetime.signal);
     const { video, preferences } = options;
     video.volume = preferences.volume;
@@ -212,9 +216,12 @@ export class PlaybackController {
       );
     }
 
-    const capabilities = await this.capabilities();
+    // mpv plays every format; a browser gets a profile of what it can decode.
+    const capabilities = video instanceof MpvMedia ? null : await this.capabilities();
     const maxBitrate = this.state.maxBitrate ?? (await automaticBitrate(api));
-    const profile = buildDeviceProfile(capabilities, { maxBitrate });
+    const profile = capabilities
+      ? buildDeviceProfile(capabilities, { maxBitrate })
+      : buildMpvProfile({ maxBitrate });
     const base = {
       itemId: this.options.itemId,
       userId: this.options.userId,
@@ -226,6 +233,7 @@ export class PlaybackController {
       subtitleIndex: request.subtitleIndex,
       mediaSourceId: previous?.mediaSourceId,
       fallback: this.fallback,
+      nativeTracks: capabilities === null,
     };
     const wantsBurnIn = (plan: PlaybackPlan | null, index: number | null | undefined) =>
       this.state.burnInStyled &&
@@ -248,17 +256,22 @@ export class PlaybackController {
     }
     if (this.isStale(token)) return;
 
-    const engineKind = plan.protocol === 'hls' ? hlsEngine(capabilities) : 'native';
+    const engineKind = !capabilities
+      ? 'mpv'
+      : plan.protocol === 'hls'
+        ? hlsEngine(capabilities)
+        : 'native';
     if (!engineKind) throw new PlaybackFailure('format', 'This browser cannot play HLS');
 
     this.engine?.destroy();
-    this.subtitles.clear();
-    this.engine = await this.createEngine(engineKind, {
-      video,
-      onFailure: (failure, detail) => {
-        void this.handleFailure(failure, detail);
-      },
-    });
+    this.subtitles?.clear();
+    const onFailure = (failure: EngineFailure, detail: string) => {
+      void this.handleFailure(failure, detail);
+    };
+    this.engine =
+      video instanceof MpvMedia
+        ? createMpvEngine(video, onFailure)
+        : await this.createEngine(engineKind, { video, onFailure });
     if (this.isStale(token)) return;
     this.plan = plan;
     this.set({
@@ -277,9 +290,10 @@ export class PlaybackController {
     this.position = request.startSeconds;
     this.updateTimeline();
 
-    if (plan.subtitleIndex !== null && !plan.subtitleBurnedIn) {
-      void this.showTextSubtitle(plan.subtitleIndex);
-    }
+    // mpv keeps every track of the original file: the server's choice applies from the start.
+    if (video instanceof MpvMedia && plan.method !== 'transcode' && plan.audioIndex !== null)
+      video.selectAudio(plan.audioIndex);
+    this.showSubtitle(plan.subtitleBurnedIn ? null : plan.subtitleIndex);
     if (request.keepPaused) {
       this.unfreeze();
       this.set({ adapting: false, status: 'paused' });
@@ -302,6 +316,27 @@ export class PlaybackController {
     this.reporter.progress();
   }
 
+  /** Shows a subtitle that is not part of the picture; null hides it. */
+  private showSubtitle(index: number | null): void {
+    const { video } = this.options;
+    const plan = this.plan;
+    const track = plan?.subtitleTracks.find((candidate) => candidate.index === index) ?? null;
+    if (video instanceof MpvMedia) {
+      video.selectSubtitle(
+        track &&
+          plan && {
+            index: track.index,
+            url: plan.subtitleUrls.get(track.index) ?? null,
+            label: track.label,
+            language: track.language,
+          },
+      );
+      return;
+    }
+    this.subtitles?.clear();
+    if (track) void this.showTextSubtitle(track.index);
+  }
+
   private async showTextSubtitle(index: number): Promise<void> {
     const plan = this.plan;
     const track = plan?.subtitleTracks.find((candidate) => candidate.index === index);
@@ -316,7 +351,7 @@ export class PlaybackController {
       };
       const vtt = await fetchVtt(this.options.api, source, this.lifetime.signal);
       if (this.plan === plan && this.state.subtitleIndex === index)
-        this.subtitles.show(vtt, source);
+        this.subtitles?.show(vtt, source);
     } catch (error) {
       if (!this.destroyed) console.warn('Subtitles could not be loaded', error);
     }
@@ -595,7 +630,13 @@ export class PlaybackController {
 
   private freezeFrame(): void {
     const { video, freezeCanvas } = this.options;
-    if (!freezeCanvas || video.readyState < 2 || video.videoWidth === 0) return;
+    if (
+      !freezeCanvas ||
+      !(video instanceof HTMLVideoElement) ||
+      video.readyState < 2 ||
+      video.videoWidth === 0
+    )
+      return;
     freezeCanvas.width = video.videoWidth;
     freezeCanvas.height = video.videoHeight;
     try {
@@ -687,8 +728,20 @@ export class PlaybackController {
   }
 
   selectAudio(index: number): void {
-    if (index === this.state.audioIndex || !this.plan) return;
+    const { video } = this.options;
+    const plan = this.plan;
+    if (index === this.state.audioIndex || !plan) return;
     this.set({ audioIndex: index });
+    // mpv switches between the tracks of the original file without a new stream.
+    if (
+      video instanceof MpvMedia &&
+      !this.switching &&
+      plan.method !== 'transcode' &&
+      video.selectAudio(index)
+    ) {
+      this.reporter.progress();
+      return;
+    }
     this.reload({ audioIndex: index });
   }
 
@@ -710,9 +763,8 @@ export class PlaybackController {
       this.reload({ subtitleIndex: index });
       return;
     }
-    this.subtitles.clear();
     this.set({ subtitleIndex: index });
-    if (index !== null) void this.showTextSubtitle(index);
+    this.showSubtitle(index);
     this.reporter.progress();
   }
 
@@ -775,7 +827,7 @@ export class PlaybackController {
     const { video } = this.options;
     if (document.pictureInPictureElement) {
       void document.exitPictureInPicture().catch(() => undefined);
-    } else if (document.pictureInPictureEnabled) {
+    } else if (document.pictureInPictureEnabled && video instanceof HTMLVideoElement) {
       void video.requestPictureInPicture().catch(() => undefined);
     }
   }
@@ -819,7 +871,7 @@ export class PlaybackController {
     clearMediaSession();
     if (document.pictureInPictureElement === this.options.video)
       void document.exitPictureInPicture().catch(() => undefined);
-    this.subtitles.clear();
+    this.subtitles?.clear();
     this.engine?.destroy();
     this.engine = null;
     await stopped;

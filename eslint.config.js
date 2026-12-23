@@ -45,6 +45,9 @@ export default defineConfig(
     // Built from theme-starter/ (scripts/build-starter.ts).
     'e2e/fixtures/custom/themes/starter',
     'theme-starter/dist',
+    // The desktop shell's build and libraries (desktop/scripts/build-windows.ps1).
+    'desktop/build',
+    'desktop/.deps',
   ]),
   {
     files: ['**/*.{ts,tsx}'],

@@ -8,9 +8,11 @@ import { claimKeys } from '@/navigation/spatial';
 import { useActiveSession } from '@/hooks/useSession';
 import { useDeviceSettings } from '@/settings/store';
 import { PlaybackController } from './controller';
+import { connectNativePlayer, isDesktopApp } from './desktop';
 import type { EngineFactory } from './engines';
 import { handlePlayerKey } from './keyboard';
 import { PLAYBACK_RATES, QUALITY_OPTIONS, type PlayerModel } from './model';
+import { MpvMedia } from './mpv-media';
 import { createPlayerStore, INITIAL_PLAYER_STATE } from './store';
 
 /** Controls fade out after this long without input while the video plays. */
@@ -19,7 +21,8 @@ const HIDE_CONTROLS_MS = 3500;
 const CAN_FULLSCREEN =
   typeof document !== 'undefined' &&
   (document.fullscreenEnabled || 'webkitEnterFullscreen' in HTMLVideoElement.prototype);
-const CAN_PICTURE_IN_PICTURE = typeof document !== 'undefined' && document.pictureInPictureEnabled;
+const CAN_PICTURE_IN_PICTURE =
+  typeof document !== 'undefined' && document.pictureInPictureEnabled && !isDesktopApp;
 
 export interface UsePlayerOptions {
   itemId: string;
@@ -70,9 +73,13 @@ export function usePlayer(options: UsePlayerOptions): PlayerBindings {
   }, []);
 
   useEffect(() => {
-    const video = videoRef.current;
     const stage = stageRef.current;
-    if (!video || !stage) return;
+    const element = videoRef.current;
+    if (!stage || (!element && !isDesktopApp)) return;
+    // The desktop app has no <video> element: mpv draws below the transparent page.
+    const video = element ?? new MpvMedia(connectNativePlayer());
+    const root = document.documentElement;
+    if (video instanceof MpvMedia) root.setAttribute('data-native-video', '');
     store.setState(INITIAL_PLAYER_STATE);
     const key = { serverId, userId };
     const controller = new PlaybackController({
@@ -113,6 +120,10 @@ export function usePlayer(options: UsePlayerOptions): PlayerBindings {
       unsubscribe();
       controllerRef.current = null;
       void controller.destroy();
+      if (video instanceof MpvMedia) {
+        video.dispose();
+        root.removeAttribute('data-native-video');
+      }
     };
   }, [
     api,

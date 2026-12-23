@@ -69,6 +69,107 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # The desktop apps (docs/desktop.md §5): a setup for Windows, a disk image for macOS (Apple
+  # Silicon), an AppImage for Linux. Each one is started once before it counts. A failing app does
+  # not hold back the image; the release gets the apps that were built.
+  desktop:
+    name: Desktop app (${{ matrix.system }})
+    needs: ci
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows
+            runner: windows-2025
+          - system: macos
+            runner: macos-15
+          - system: linux
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.10.3
+          modules: qtwebengine qtwebchannel qtpositioning
+          cache: true
+      - name: Version
+        shell: bash
+        run: echo "VERSION=$(sed -nE 's/^project\(jellymorph-desktop VERSION ([0-9.]+).*/\1/p' desktop/CMakeLists.txt)" >> "$GITHUB_ENV"
+
+      - name: Windows setup
+        if: matrix.system == 'windows'
+        shell: pwsh
+        run: |
+          ./desktop/scripts/build-windows.ps1 -Qt $env:QT_ROOT_DIR -SkipWeb
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop\packaging\windows\jellymorph.iss
+          if ($LASTEXITCODE) { throw 'ISCC failed' }
+          $setup = "desktop\build\Jellymorph-$env:VERSION-windows-x64-setup.exe"
+          Start-Process $setup -ArgumentList '/VERYSILENT', "/DIR=$env:RUNNER_TEMP\jellymorph" -Wait
+      - name: Start the installed app
+        if: matrix.system == 'windows'
+        shell: bash
+        run: bash desktop/scripts/smoke-test.sh "$RUNNER_TEMP/jellymorph/jellymorph.exe"
+
+      - name: macOS disk image
+        if: matrix.system == 'macos'
+        run: |
+          brew install mpv pkgconf
+          cmake -S desktop -B desktop/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+          cmake --build desktop/build
+          app=desktop/build/app/Jellymorph.app
+          macdeployqt "$app" -qmldir=desktop/qml -libpath="$(brew --prefix)/lib"
+          # Ad hoc until the Apple certificate is there (docs/desktop.md §6).
+          codesign --force --deep --sign - "$app"
+          mkdir dmg && cp -R "$app" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname Jellymorph -srcfolder dmg -format UDZO "desktop/build/Jellymorph-$VERSION-macos-arm64.dmg"
+          bash desktop/scripts/smoke-test.sh "$app/Contents/MacOS/Jellymorph"
+
+      - name: Linux AppImage
+        if: matrix.system == 'linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          QML_SOURCES_PATHS: desktop/qml
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmpv-dev libgl-dev libxcb-cursor0 xvfb
+          cmake -S desktop -B desktop/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build desktop/build
+          # Pinned by hash; the Qt plugin only has a rolling release.
+          base=https://github.com/linuxdeploy
+          curl -fsSLO "$base/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage"
+          curl -fsSLO "$base/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage"
+          sha256sum -c <<'EOF'
+          c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy-x86_64.AppImage
+          cfc1055b2b9dbc08412b579f20990b7b41a17b61beaa5847dc9477c96c9e9617  linuxdeploy-plugin-qt-x86_64.AppImage
+          EOF
+          chmod +x linuxdeploy-*.AppImage
+          mkdir -p AppDir/usr/bin
+          cp -r desktop/build/app/web AppDir/usr/bin/
+          export QMAKE="$QT_ROOT_DIR/bin/qmake" LDAI_OUTPUT="desktop/build/Jellymorph-$VERSION-linux-x86_64.AppImage"
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir --executable desktop/build/app/jellymorph \
+            --desktop-file desktop/packaging/linux/jellymorph.desktop \
+            --icon-file desktop/packaging/linux/jellymorph.png --plugin qt --output appimage
+          # Ubuntu 24.04 lets only programs with an AppArmor profile create the user namespaces of the
+          # web view's sandbox (README, "Desktop apps"); the test checks the app, not that rule.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a bash desktop/scripts/smoke-test.sh "$LDAI_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.system }}
+          path: |
+            desktop/build/Jellymorph-*-setup.exe
+            desktop/build/Jellymorph-*.dmg
+            desktop/build/Jellymorph-*.AppImage
+          if-no-files-found: error
+
   github-release:
     name: GitHub release
     if: startsWith(github.ref, 'refs/tags/v')
@@ -100,3 +201,23 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Jellymorph ${GITHUB_REF_NAME#v}" --notes-file release-notes.md "${flags[@]}" \
             jellymorph-theme-starter.zip
+
+  desktop-release:
+    name: Attach the desktop apps
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.github-release.result == 'success' }}
+    needs: [github-release, desktop]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+      - name: Attach the apps that were built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          apps=(Jellymorph-*)
+          if (( ${#apps[@]} )); then gh release upload "$GITHUB_REF_NAME" "${apps[@]}" --repo "$GITHUB_REPOSITORY"; fi

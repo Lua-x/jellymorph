@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHROME, FIREFOX, SAFARI, TV } from '@/test/capabilities';
 import { browserFamily, hlsEngine } from './capabilities';
-import { buildDeviceProfile } from './device-profile';
+import { buildDeviceProfile, buildMpvProfile } from './device-profile';
 
 const options = { maxBitrate: 20_000_000 };
 
@@ -131,5 +131,21 @@ describe('engine choice', () => {
     expect(
       browserFamily('Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0'),
     ).toBe('firefox');
+  });
+});
+
+describe('buildMpvProfile', () => {
+  it('lets mpv play everything directly and render the subtitles of the file', () => {
+    const profile = buildMpvProfile(options);
+    expect(profile.MaxStreamingBitrate).toBe(20_000_000);
+    expect(profile.DirectPlayProfiles).toEqual([{ Type: 'Video' }]);
+    expect(profile.TranscodingProfiles?.[0]).toMatchObject({ Container: 'ts', Protocol: 'hls' });
+    const methods = (format: string) =>
+      profile.SubtitleProfiles?.filter((entry) => entry.Format === format).map(
+        (entry) => entry.Method,
+      );
+    expect(methods('pgssub')).toEqual(['Embed']);
+    expect(methods('ass')).toEqual(['Embed', 'External']);
+    expect(methods('subrip')).toEqual(['Embed', 'External']);
   });
 });

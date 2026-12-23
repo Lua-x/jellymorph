@@ -224,3 +224,41 @@ export function buildDeviceProfile(
     SubtitleProfiles: SUBTITLE_PROFILES,
   };
 }
+
+/** Subtitle formats mpv renders from the file itself. */
+const MPV_EMBEDDED = ['ass', 'ssa', 'srt', 'subrip', 'vtt', 'webvtt', 'sub', 'smi', 'mov_text'];
+const MPV_IMAGE = ['pgssub', 'pgs', 'dvdsub', 'dvbsub'];
+
+/**
+ * The desktop app's mpv plays every container and codec, renders every subtitle format and
+ * switches between the file's tracks, so the server only transcodes for the bitrate limit. Text
+ * subtitles in separate files are loaded as they are; image subtitles of a transcode are burned in.
+ */
+export function buildMpvProfile(options: ProfileOptions): DeviceProfile {
+  return {
+    Name: 'Jellymorph',
+    MaxStreamingBitrate: options.maxBitrate,
+    MaxStaticBitrate: options.maxBitrate,
+    MusicStreamingTranscodingBitrate: Math.min(options.maxBitrate, 384_000),
+    DirectPlayProfiles: [{ Type: 'Video' }],
+    TranscodingProfiles: [
+      {
+        Container: 'ts',
+        Type: 'Video',
+        VideoCodec: 'h264,hevc',
+        AudioCodec: 'aac,ac3,eac3,mp3',
+        Context: 'Streaming',
+        Protocol: 'hls',
+        MaxAudioChannels: '8',
+        MinSegments: 1,
+        BreakOnNonKeyFrames: true,
+      },
+    ],
+    ContainerProfiles: [],
+    CodecProfiles: [],
+    SubtitleProfiles: [
+      ...[...MPV_EMBEDDED, ...MPV_IMAGE].map((Format) => ({ Format, Method: 'Embed' as const })),
+      ...MPV_EMBEDDED.map((Format) => ({ Format, Method: 'External' as const })),
+    ],
+  };
+}

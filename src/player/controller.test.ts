@@ -5,8 +5,10 @@ import { DEMO_USERS } from '@/mocks/fixtures';
 import { mockState, resetMockServer, TEST_SERVER_URL } from '@/mocks/node';
 import { DEFAULT_PLAYER_PREFERENCES } from '@/settings/store';
 import { CHROME } from '@/test/capabilities';
+import { fakeNativePlayer, flushNative } from '@/test/native-player';
 import { PlaybackController } from './controller';
 import type { EngineFactory, EngineFailure, EngineKind } from './engines';
+import { MpvMedia, type PlayerMedia } from './mpv-media';
 import { createPlayerStore, type PlayerStore } from './store';
 
 const alex = DEMO_USERS[0];
@@ -77,7 +79,7 @@ const controllers: PlaybackController[] = [];
 function createController(
   item: MockItem,
   factory: EngineFactory,
-  overrides: { start?: number } = {},
+  overrides: { start?: number; media?: PlayerMedia } = {},
 ) {
   const token = mockState.issueToken(alex?.id ?? '');
   const callbacks = {
@@ -92,7 +94,7 @@ function createController(
     deviceId: 'test-device',
     itemId: item.id,
     startSeconds: overrides.start ?? 0,
-    video,
+    video: overrides.media ?? video,
     stage: document.createElement('div'),
     freezeCanvas: null,
     store,
@@ -186,6 +188,60 @@ describe('PlaybackController', () => {
     expect(engines[1]?.start).toBe(25);
     expect(store.getState().audioIndex).toBe(secondary.index);
     expect(store.getState().playMethod).toBe('transcode');
+  });
+
+  it("plays every file directly in the desktop app's mpv and switches its tracks there", async () => {
+    const movie = movies.find(
+      (candidate) =>
+        candidate.streams.filter((stream) => stream.type === 'Audio').length > 1 &&
+        candidate.streams.some((stream) => stream.codec === 'subrip') &&
+        !candidate.streams.some((stream) => stream.type === 'Subtitle' && stream.isDefault),
+    );
+    if (!movie) throw new Error('No demo title with two audio tracks and SRT');
+    const mpv = fakeNativePlayer();
+    const { engines, factory } = engineFactory();
+    const { controller } = createController(movie, factory, {
+      media: new MpvMedia(Promise.resolve(mpv.player)),
+    });
+    const started = controller.start();
+    await vi.waitFor(() => {
+      expect(mpv.sent('load')).toHaveLength(1);
+    });
+    // mpv numbers the tracks per kind; FFmpeg's index is the server's stream index.
+    const ids = new Map<string, number>();
+    const trackList = movie.streams.map((stream, index) => {
+      const type = stream.type === 'Audio' ? 'audio' : stream.type === 'Subtitle' ? 'sub' : 'video';
+      ids.set(type, (ids.get(type) ?? 0) + 1);
+      return { id: ids.get(type), type, 'ff-index': index };
+    });
+    const mpvId = (index: number) => trackList.find((track) => track['ff-index'] === index)?.id;
+    mpv.event('file-loaded', { duration: 60, trackList });
+    await started;
+    mpv.property('pause', false);
+    await settle();
+
+    expect(engines).toHaveLength(0);
+    expect(store.getState().playMethod).toBe('directPlay');
+    expect(mpv.sent('load')[0]?.[0]).toContain('static=true');
+    const { audioIndex, audioTracks, subtitleTracks } = store.getState();
+    await flushNative();
+    expect(mpv.sent('setAudioTrack')).toEqual([[mpvId(audioIndex ?? -1)]]);
+    expect(mpv.sent('setSubtitleTrack')).toEqual([[0]]);
+
+    const other = audioTracks.find((track) => track.index !== audioIndex);
+    const srt = subtitleTracks.find((track) => track.codec === 'subrip');
+    if (!other || !srt) throw new Error('Expected a second audio track and SRT');
+    expect(srt.styled || srt.burnIn).toBe(false);
+    controller.selectAudio(other.index);
+    controller.selectSubtitle(srt.index);
+    await flushNative();
+    expect(mpv.sent('setAudioTrack').at(-1)).toEqual([mpvId(other.index)]);
+    const [url, label] = mpv.sent('addSubtitle')[0] ?? [];
+    expect(url).toContain(`/Subtitles/${String(srt.index)}/0/Stream.`);
+    expect(url).toContain('ApiKey=');
+    expect(label).toBe(srt.label);
+    expect(mpv.sent('load')).toHaveLength(1);
+    expect(store.getState()).toMatchObject({ audioIndex: other.index, subtitleIndex: srt.index });
   });
 
   it('keeps a subtitle chosen while another stream is still being prepared', async () => {

@@ -4,6 +4,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useItemDetail, useSeriesStartEpisode } from '@/hooks/useItem';
 import { isPlayable } from '@/hooks/useMediaActions';
 import { paths } from '@/navigation/paths';
+import { isDesktopApp } from '@/player/desktop';
 import { usePlayer } from '@/player/usePlayer';
 import { ThemeSlot } from '@/themes/ThemeSlot';
 import { useActiveTheme } from '@/themes/context';
@@ -129,10 +130,15 @@ function PlayerScreen({ itemId, startSeconds }: { itemId: string; startSeconds: 
       onPointerMove={model.revealControls}
       onPointerDown={model.revealControls}
     >
-      {/* Subtitles are added at runtime as <track> elements (player/subtitles.ts). */}
-      {/* eslint-disable-next-line jsx-a11y-x/media-has-caption */}
-      <video ref={videoRef} className="player-video" playsInline preload="auto" />
-      <canvas ref={freezeRef} className="player-freeze" hidden aria-hidden="true" />
+      {/* The desktop app plays in mpv below the page (player/mpv-media.ts). */}
+      {!isDesktopApp && (
+        <>
+          {/* Subtitles are added at runtime as <track> elements (player/subtitles.ts). */}
+          {/* eslint-disable-next-line jsx-a11y-x/media-has-caption */}
+          <video ref={videoRef} className="player-video" playsInline preload="auto" />
+          <canvas ref={freezeRef} className="player-freeze" hidden aria-hidden="true" />
+        </>
+      )}
       <ThemeSlot name="PlayerOverlay" props={{ player: model }} />
     </main>
   );

@@ -155,6 +155,37 @@ p {
   display: none;
 }
 
+/*
+ * Desktop app: Chromium keeps the page background color of its first paint for the whole visit
+ * and clears its frame buffer only when that color is transparent. With the themes' opaque
+ * background, old frames stayed visible behind the transparent player. A transparent image on
+ * html keeps body's background off the canvas (CSS Backgrounds 3, §2.11.2); body still paints it.
+ * The shell sets data-desktop before the first paint (desktop/src/AppScheme.cpp).
+ */
+html[data-desktop] {
+  background-image: linear-gradient(transparent, transparent);
+}
+
+/* Desktop app: mpv draws the video below the page, so only the player may paint while it plays. */
+html[data-native-video],
+html[data-native-video] body {
+  overflow: hidden;
+  background: transparent !important;
+}
+
+html[data-native-video] body {
+  visibility: hidden;
+}
+
+html[data-native-video] .player-stage {
+  visibility: visible;
+  background: transparent !important;
+}
+
+html[data-native-video] .player-stage::backdrop {
+  background: transparent;
+}
+
 /* Theme live preview (themes/ThemePreview.tsx): laid out at desktop width, scaled to fit. */
 .theme-preview-frame {
   --preview-scale: 0.4;

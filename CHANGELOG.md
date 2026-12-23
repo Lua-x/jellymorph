@@ -2,6 +2,16 @@
 
 All notable changes to Jellymorph. Versions follow [Semantic Versioning](https://semver.org/). The release notes on GitHub are also generated automatically from the commits.
 
+## 1.7.0 – 2026-12-12
+
+Desktop apps for Windows, macOS and Linux.
+
+### New
+
+- **Desktop apps** for Windows (x64), macOS (Apple Silicon) and Linux (x64, as an AppImage), attached to every release: the same interface and themes, with playback through mpv. Practically every file plays directly, HEVC and HDR (with tone mapping), DTS and TrueHD included; mpv draws every kind of subtitle itself, picture subtitles too, and switches audio tracks without a new stream. The apps talk to Jellyfin directly and need neither the container nor its proxy. The Windows setup installs for the current user, without administrator rights.
+- In the desktop apps, the media keys of keyboards and headsets and the system's media controls (the Windows media overlay, macOS's Now Playing, the media widgets of Linux desktops) control the player, also while the app is in the background. F11 (Control-Command-F on macOS) switches the whole app to full screen, the window opens where it was left, and links that leave the app open in the browser.
+- The README explains the first start on every system (SmartScreen, Gatekeeper, AppImage).
+
 ## 1.6.0 – 2026-10-26
 
 A ninth theme: Moon.
