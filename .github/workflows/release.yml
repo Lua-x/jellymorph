@@ -10,9 +10,10 @@ on:
 permissions:
   contents: read
 
+# A newer main replaces the one still being checked; a version always runs to its end.
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
 
 env:
   IMAGE: ghcr.io/lua-x/jellymorph
@@ -86,6 +87,7 @@ jobs:
           - system: linux
             runner: ubuntu-24.04
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -113,7 +115,8 @@ jobs:
               & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop\packaging\windows\jellymorph.iss
               if ($LASTEXITCODE) { throw 'ISCC failed' }
               $setup = "desktop\build\Jellymorph-$env:VERSION-windows-x64-setup.exe"
-              Start-Process $setup -ArgumentList '/VERYSILENT', "/DIR=$env:RUNNER_TEMP\jellymorph" -Wait
+              # /VERYSILENT alone still asks whether to install for everybody, and waits for the click.
+              Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=$env:RUNNER_TEMP\jellymorph" -Wait
             } *>&1 | Tee-Object desktop.log
           } catch {
             $_ | Out-String | Add-Content desktop.log
@@ -130,16 +133,26 @@ jobs:
         if: matrix.system == 'macos'
         run: |
           exec > >(tee desktop.log) 2>&1
-          brew install mpv pkgconf
-          cmake -S desktop -B desktop/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+          brew install mpv
+          cmake -S desktop -B desktop/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
           cmake --build desktop/build
           app=desktop/build/app/Jellymorph.app
           macdeployqt "$app" -qmldir=desktop/qml -libpath="$(brew --prefix)/lib"
           # Ad hoc until the Apple certificate is there (docs/desktop.md §6).
           codesign --force --deep --sign - "$app"
           mkdir dmg && cp -R "$app" dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname Jellymorph -srcfolder dmg -format UDZO "desktop/build/Jellymorph-$VERSION-macos-arm64.dmg"
+          # On GitHub's Macs it now and then finds its own volume busy.
+          for _ in 1 2 3; do
+            hdiutil create -ov -volname Jellymorph -srcfolder dmg -format UDZO "desktop/build/Jellymorph-$VERSION-macos-arm64.dmg" && break
+            sleep 10
+          done
+          # Without Homebrew and Qt, as on any other Mac: what the bundle lacks has to show here.
+          sudo mv /opt/homebrew /opt/homebrew.away
+          mv "$QT_ROOT_DIR" "$QT_ROOT_DIR.away"
           bash desktop/scripts/smoke-test.sh "$app/Contents/MacOS/Jellymorph"
+          sudo mv /opt/homebrew.away /opt/homebrew
+          mv "$QT_ROOT_DIR.away" "$QT_ROOT_DIR"
 
       - name: Linux AppImage
         if: matrix.system == 'linux'

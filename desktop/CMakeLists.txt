@@ -63,7 +63,7 @@ else()
     target_link_libraries(jellymorph PRIVATE Qt6::DBus)
 endif()
 
-# libmpv: a prebuilt package on Windows (docs/desktop.md §5), pkg-config elsewhere.
+# libmpv: a prebuilt package on Windows (docs/desktop.md §5), the system's or Homebrew's elsewhere.
 if(WIN32)
     set(MPV_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.deps/mpv" CACHE PATH "libmpv: include/, libmpv-2.dll, libmpv.dll.a")
     add_library(mpv SHARED IMPORTED)
@@ -77,10 +77,12 @@ if(WIN32)
         VERBATIM)
     add_dependencies(jellymorph-mpv jellymorph)
 else()
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
+    # Not through pkg-config: Homebrew's mpv.pc asks for a libarchive that it does not find.
+    find_path(MPV_INCLUDE_DIR mpv/client.h REQUIRED)
+    find_library(MPV_LIBRARY mpv REQUIRED)
     add_library(mpv INTERFACE IMPORTED)
-    target_link_libraries(mpv INTERFACE PkgConfig::MPV)
+    target_include_directories(mpv INTERFACE "${MPV_INCLUDE_DIR}")
+    target_link_libraries(mpv INTERFACE "${MPV_LIBRARY}")
 endif()
 
 # The generated QML type registrations include the headers by name.
