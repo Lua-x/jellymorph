@@ -112,3 +112,56 @@ for (const theme of TOP_BARS) {
     await expect(menu).toBeHidden();
   });
 }
+
+/** Themes whose stage shows the titles of the day one after the other. */
+const STAGES = THEMES.filter(({ id }) => !['default', 'neon-grid', 'crimson'].includes(id));
+
+for (const theme of STAGES) {
+  test(`${theme.name}: the stage keeps its height when the title changes`, async ({ page }) => {
+    // The titles of this day need different amounts of room.
+    await page.clock.setFixedTime(new Date('2026-12-24T15:00:00'));
+    await useTheme(page, theme);
+    await page.goto('/');
+    const stage = page.getByRole('region', { name: 'Empfohlen' });
+    await expect(stage.locator('button[aria-current="true"]')).toBeVisible();
+    const heights = await stage.evaluate(async (element) => {
+      await document.fonts.ready;
+      const chooser = element
+        .querySelector('button[aria-current="true"]')
+        ?.closest('ol, [role="group"]');
+      const measured: number[] = [];
+      for (const button of chooser?.querySelectorAll('button') ?? []) {
+        button.click();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        measured.push(Math.round(element.getBoundingClientRect().height));
+      }
+      return measured;
+    });
+    expect(heights).toHaveLength(6);
+    expect(heights).toEqual(heights.map(() => heights[0]));
+  });
+}
+
+for (const theme of THEMES) {
+  test(`${theme.name}: home and series pages fit the width of the screen`, async ({ page }) => {
+    await useTheme(page, theme);
+    const width = page.viewportSize()?.width ?? 0;
+    // Something wider than the screen makes phones zoom the whole page out (innerWidth grows).
+    const fits = async () => {
+      expect(await page.evaluate(() => window.innerWidth)).toBe(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    };
+    await page.goto('/');
+    await expect(page.getByRole('region', { name: 'Weiterschauen', exact: true })).toBeVisible();
+    await page.waitForTimeout(800);
+    await fits();
+    const series = (await demoItems(page, 'Episode'))[0]?.SeriesId;
+    if (!series) throw new Error('No series in the demo');
+    await page.goto(`/item/${series}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForTimeout(800);
+    await fits();
+  });
+}

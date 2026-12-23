@@ -210,9 +210,8 @@ export function Hero({ items, context }: HeroProps) {
               aria-hidden={!current || undefined}
               inert={!current}
             >
-              {isNear(slideIndex, safeIndex, count) && (
-                <Slide item={item} context={context} current={current} />
-              )}
+              {/* Every text stays mounted: the tallest one sets the height, so nothing below jumps. */}
+              <Slide item={item} context={context} current={current} />
             </div>
           );
         })}

@@ -191,7 +191,8 @@ export function Hero({ items, context }: HeroProps) {
                   )}
                 </div>
                 <div className={styles.shade} aria-hidden="true" />
-                {near && <Slide item={item} context={context} current={current} />}
+                {/* Every text stays mounted: the tallest one sets the height, so nothing below jumps. */}
+                <Slide item={item} context={context} current={current} />
               </div>
             );
           })}
