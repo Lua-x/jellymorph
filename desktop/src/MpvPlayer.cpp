@@ -7,6 +7,7 @@
 #include <mpv/client.h>
 
 #include <algorithm>
+#include <clocale>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -58,6 +59,14 @@ bool isWebUrl(const QString &url)
            && (parsed.scheme() == QLatin1String("http") || parsed.scheme() == QLatin1String("https"));
 }
 
+// mpv only starts while numbers are written the C way ("1.5"); on macOS and Linux Qt has switched
+// the C library to the user's language by then.
+mpv_handle *createMpv()
+{
+    std::setlocale(LC_NUMERIC, "C");
+    return mpv_create();
+}
+
 QString endReason(mpv_end_file_reason reason)
 {
     switch (reason) {
@@ -85,7 +94,7 @@ const char *const observedProperties[] = {
 } // namespace
 
 MpvPlayer::MpvPlayer(QObject *parent)
-    : QObject(parent), m_mpv(mpv_create(), mpv_terminate_destroy), m_media(new SystemMedia(this))
+    : QObject(parent), m_mpv(createMpv(), mpv_terminate_destroy), m_media(new SystemMedia(this))
 {
     connect(m_media, &SystemMedia::action, this, &MpvPlayer::mediaAction);
     mpv_handle *mpv = m_mpv.get();

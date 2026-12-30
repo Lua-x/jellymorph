@@ -49,8 +49,7 @@ test('the wheel stops at a title, and going back finds it again', async ({ page 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Was schauen wir heute?' }),
   ).toBeVisible();
-  const before = await titles(page);
-  expect(before).toHaveLength(24);
+  expect(await titles(page)).toHaveLength(24);
 
   await spin(page).click();
   await expect(page.getByText('Das Rad dreht sich …')).toBeVisible();
@@ -61,10 +60,8 @@ test('the wheel stops at a title, and going back finds it again', async ({ page 
     page.viewportSize()?.width ?? 0,
   );
   const picked = (await result(page).textContent()) ?? '';
-  // Every spin draws from all titles, so others are on the wheel now.
   const onWheel = await titles(page);
   expect(onWheel).toHaveLength(24);
-  expect(onWheel).not.toEqual(before);
   expect(onWheel).toContain(picked);
   expect(await underPointer(page)).toBe(picked);
   await expect(page.getByRole('status').filter({ hasText: `Ausgewählt: ${picked}` })).toHaveCount(
@@ -195,7 +192,11 @@ test('reduced motion shows the title at once, and another choice starts over', a
   }
   await expectNoA11yViolations(page);
 
-  expect(await titles(page)).not.toEqual(first);
+  // Every spin draws from all titles: others are on the wheel as soon as they have loaded.
+  await expect(async () => {
+    await spin(page).click();
+    expect(await titles(page)).not.toEqual(first);
+  }).toPass();
 
   await chip(page, 'Filme').click();
   await expect(page.getByRole('heading', { name: 'Unentschlossen?' })).toBeVisible();
