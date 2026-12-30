@@ -116,6 +116,13 @@
   }
 }
 
+/* Large windows show more titles, not larger ones; a TV keeps them large. */
+@media (min-width: 140rem) {
+  :global(html:not([data-device='tv'])) .tiles {
+    --per-row: 6;
+  }
+}
+
 @media (max-width: 64rem) {
   .tiles {
     --per-row: 3.4;

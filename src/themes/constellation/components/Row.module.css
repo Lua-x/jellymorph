@@ -54,6 +54,13 @@
   outline-offset: 1px;
 }
 
+/* Large windows show more titles, not larger ones; a TV keeps them large. */
+@media (min-width: 140rem) {
+  :global(html:not([data-device='tv'])) .row {
+    --per-row: 6.3;
+  }
+}
+
 @media (max-width: 90rem) {
   .row {
     --per-row: 4.3;

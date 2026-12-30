@@ -4,9 +4,9 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { SPRING_SOFT } from './springs';
 
 /** Largest tilt towards the pointer, in degrees, at the card's edge. */
-const TILT = 7;
+const TILT = 4;
 /** How much a focused or hovered card grows. */
-const LIFT = 1.08;
+const LIFT = 1.05;
 /** Around the centre the card stays level (no jitter from tiny pointer moves). */
 const DEAD_ZONE = 0.04;
 

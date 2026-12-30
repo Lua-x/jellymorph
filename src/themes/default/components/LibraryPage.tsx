@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LibraryBrowser, LibraryFilters, SortField } from '@/hooks/useLibraryBrowser';
+import { useMediaQuery } from '@/lib/use-media-query';
 import { useToasts } from '@/ui/toast-store';
 import { VirtualGrid, type VirtualGridHandle } from '@/ui/VirtualGrid';
 import { useThemeComponent, useThemeOptions } from '../../context';
@@ -203,6 +204,8 @@ export function LibraryPage({ browser }: LibraryPageProps) {
   const { t } = useTranslation('content');
   const MediaCard = useThemeComponent('MediaCard');
   const { cardShape } = useThemeOptions();
+  // Posters as large as in the rows of the home page.
+  const wide = useMediaQuery('(min-width: 100rem)');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const gridRef = useRef<VirtualGridHandle>(null);
   const panelId = useId();
@@ -308,7 +311,7 @@ export function LibraryPage({ browser }: LibraryPageProps) {
             <VirtualGrid
               handleRef={gridRef}
               count={total.data}
-              minColumnWidth={variant === 'poster' ? 9.5 : 16}
+              minColumnWidth={variant === 'landscape' ? 16 : wide ? 11 : 9.5}
               aspectRatio={variant === 'poster' ? 2 / 3 : 16 / 9}
               extraHeight={3.25}
               gap={1.25}

@@ -23,6 +23,15 @@ async function useTheme(page: Page, theme: (typeof THEMES)[number]) {
   if (theme.id !== 'default') await chooseTheme(page, theme.name, theme.id);
 }
 
+/** Something wider than the screen makes phones zoom the whole page out (innerWidth grows). */
+async function expectToFitTheScreen(page: Page) {
+  const width = page.viewportSize()?.width ?? 0;
+  expect(await page.evaluate(() => window.innerWidth)).toBe(width);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+}
+
 for (const theme of THEMES) {
   test(`${theme.name}: long descriptions and track lists are shortened`, async ({ page }) => {
     await useTheme(page, theme);
@@ -50,6 +59,33 @@ for (const theme of THEMES) {
     await audio.click();
     await expect(page.getByText('English - Kommentar - AAC Stereo')).toBeVisible();
     await expect(page.getByRole('button', { name: '+ 3 weitere' })).toBeVisible();
+  });
+}
+
+for (const theme of THEMES) {
+  test(`${theme.name}: titles name their picture and sound formats`, async ({ page }) => {
+    await useTheme(page, theme);
+    // The stage: its titles change every day, but all of them have a file. (Crimson's stage has
+    // no facts at all.)
+    if (theme.id !== 'crimson') {
+      await page.goto('/');
+      await expect(page.getByRole('region', { name: 'Empfohlen' })).toContainText(/4K|1080p/);
+    }
+
+    const film = (await demoItems(page, 'Movie')).find((item) => item.Name === 'Echotal');
+    if (!film) throw new Error('Echotal is missing in the demo');
+    await page.goto(`/item/${film.Id}`);
+    await expect(page.locator('main')).toContainText(
+      /4K( \/ )?Dolby Vision( \/ )?HDR10\+( \/ )?Dolby Atmos/,
+    );
+    await expectToFitTheScreen(page);
+
+    // A series has no file of its own: the episode that "Play" starts speaks for it.
+    const series = (await demoItems(page, 'Series')).find((item) => item.Name === 'Hafenviertel');
+    if (!series) throw new Error('Hafenviertel is missing in the demo');
+    await page.goto(`/item/${series.Id}`);
+    await expect(page.locator('main')).toContainText(/(1080p|4K)( \/ )?(HDR10( \/ )?)?5\.1/);
+    await expectToFitTheScreen(page);
   });
 }
 
@@ -145,23 +181,15 @@ for (const theme of STAGES) {
 for (const theme of THEMES) {
   test(`${theme.name}: home and series pages fit the width of the screen`, async ({ page }) => {
     await useTheme(page, theme);
-    const width = page.viewportSize()?.width ?? 0;
-    // Something wider than the screen makes phones zoom the whole page out (innerWidth grows).
-    const fits = async () => {
-      expect(await page.evaluate(() => window.innerWidth)).toBe(width);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        width,
-      );
-    };
     await page.goto('/');
     await expect(page.getByRole('region', { name: 'Weiterschauen', exact: true })).toBeVisible();
     await page.waitForTimeout(800);
-    await fits();
+    await expectToFitTheScreen(page);
     const series = (await demoItems(page, 'Episode'))[0]?.SeriesId;
     if (!series) throw new Error('No series in the demo');
     await page.goto(`/item/${series}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForTimeout(800);
-    await fits();
+    await expectToFitTheScreen(page);
   });
 }

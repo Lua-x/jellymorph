@@ -8,6 +8,7 @@ import { linkTo } from '@/navigation/paths';
 import { useTrailerPreview } from '@/player/useTrailerPreview';
 import { JellyImage } from '@/ui/JellyImage';
 import type { HeroProps } from '../../contract';
+import { FormatLabels } from '../../default/components/FormatLabels';
 import { Icon } from '../../default/components/icons';
 import { runtimeText, yearText } from '../../default/components/meta';
 import { GlassButton, GlassLink } from './GlassButton';
@@ -28,8 +29,11 @@ function Facts({ item }: { item: MediaItem }) {
   ].filter((fact): fact is string => Boolean(fact));
   return (
     <p className={styles.facts}>
+      {facts.map((fact) => (
+        <span key={fact}>{fact}</span>
+      ))}
       {item.officialRating && <span className={styles.badge}>{item.officialRating}</span>}
-      {facts.join(' · ')}
+      <FormatLabels formats={item.formats} className={styles.badge} />
     </p>
   );
 }
@@ -101,7 +105,7 @@ function Slide({ item, context }: { item: MediaItem; context: HeroProps['context
 }
 
 /**
- * Full-screen carousel: one featured title at a time, changing every few seconds with a slow
+ * Wide carousel: one featured title at a time, changing every few seconds with a slow
  * cross-fade. The indicator shows the time left on the current title; rotation stops while the
  * pointer or the focus is in the hero, while a trailer plays, with reduced motion, and with the
  * pause button (WCAG 2.2.2).
@@ -135,8 +139,13 @@ export function Hero({ items, context }: HeroProps) {
     };
   }, [running, safeIndex, count]);
 
+  // The bar turns light above a stage; the live preview in the settings is none.
+  const stage = context === 'page' ? '' : undefined;
+
   if (items.status === 'pending') {
-    return <div className={`${styles.hero} ${styles.skeleton}`} aria-hidden="true" />;
+    return (
+      <div className={`${styles.hero} ${styles.skeleton}`} data-stage={stage} aria-hidden="true" />
+    );
   }
   // The hero is decoration on top of the rows; without featured items it simply disappears.
   const current = slides[safeIndex];
@@ -147,6 +156,7 @@ export function Hero({ items, context }: HeroProps) {
       <section
         className={styles.hero}
         data-context={context}
+        data-stage={stage}
         aria-roledescription="carousel"
         aria-label={t('home.featured')}
         onPointerEnter={() => {

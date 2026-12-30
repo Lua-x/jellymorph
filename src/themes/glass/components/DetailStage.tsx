@@ -9,6 +9,7 @@ import { AppLink } from '@/ui/AppLink';
 import { JellyImage } from '@/ui/JellyImage';
 import { formatClock } from '@/ui/time';
 import { ItemAdmin } from '../../default/components/admin/ItemAdmin';
+import { FormatLabels } from '../../default/components/FormatLabels';
 import { Icon } from '../../default/components/icons';
 import { episodeCode, ratingText, runtimeText, yearText } from '../../default/components/meta';
 import styles from './DetailStage.module.css';
@@ -60,9 +61,8 @@ function PlayButtons({
 }
 
 /**
- * The top of every details page: the picture fills the window and fades to dark at the bottom
- * left, the title logo (or the title) stands on it with the facts, the description and glass
- * buttons. `actions` replaces the play buttons, e.g. with the next episode of a series. Buttons
+ * The top of every details page: a wide picture that fades into the page at the bottom; the
+ * title logo (or the title) stands on it with the facts, the description and glass buttons. `actions` replaces the play buttons, e.g. with the next episode of a series. Buttons
  * and facts follow `layout` (phase 14).
  */
 export function DetailStage({
@@ -80,20 +80,20 @@ export function DetailStage({
   const actions = useMediaActions();
   const backdrop = item.backdrops[0] ?? item.images.backdrop ?? item.images.thumb;
   const rating = ratingText(i18n.language, item.communityRating);
-  // Plain facts joined by dots, then the badges; each group in the arranged order.
-  const words: Partial<Record<FactId, string | null>> = {
-    year: yearText(t, item),
-    runtime:
-      item.kind === 'series' && item.childCount
-        ? t('meta.seasons', { count: item.childCount })
-        : runtimeText(t, item.runtimeMinutes),
-    genres: item.genres.slice(0, 3).join(', ') || null,
-  };
-  const badges: Partial<Record<FactId, ReactNode>> = {
+  const code = item.kind === 'episode' ? episodeCode(t, item) : null;
+  const year = yearText(t, item);
+  const runtime =
+    item.kind === 'series' && item.childCount
+      ? t('meta.seasons', { count: item.childCount })
+      : runtimeText(t, item.runtimeMinutes);
+  const line: Partial<Record<FactId, ReactNode>> = {
+    year: year && <span>{year}</span>,
+    runtime: runtime && <span>{runtime}</span>,
+    genres: item.genres.length > 0 && <span>{item.genres.slice(0, 3).join(', ')}</span>,
     officialRating: item.officialRating && (
       <span className={styles.badge}>{item.officialRating}</span>
     ),
-    videoQuality: item.videoLabel && <span className={styles.badge}>{item.videoLabel}</span>,
+    videoQuality: <FormatLabels formats={item.formats} className={styles.badge} />,
     communityRating: rating && (
       <span className={styles.score}>
         <Icon name="star" filled />
@@ -102,10 +102,6 @@ export function DetailStage({
       </span>
     ),
   };
-  const facts = [
-    item.kind === 'episode' ? episodeCode(t, item) : null,
-    ...layout.facts.map((id) => words[id]),
-  ].filter((fact): fact is string => Boolean(fact));
   const buttons: Record<DetailActionId, ReactNode> = {
     play: mainActions ?? <PlayButtons item={item} />,
     favorite: (
@@ -166,7 +162,7 @@ export function DetailStage({
   };
 
   return (
-    <section className={styles.stage}>
+    <section className={styles.stage} data-stage>
       <div className={styles.backdrop} aria-hidden="true">
         <JellyImage image={backdrop} sizes="100vw" priority />
       </div>
@@ -194,9 +190,9 @@ export function DetailStage({
           </h1>
         )}
         <p className={styles.facts}>
-          {facts.join(' · ')}
+          {code && <span>{code}</span>}
           {layout.facts.map((id) => (
-            <Fragment key={id}>{badges[id]}</Fragment>
+            <Fragment key={id}>{line[id]}</Fragment>
           ))}
         </p>
         {layout.facts.includes('tagline') && item.tagline && (

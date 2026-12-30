@@ -108,8 +108,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 3.25rem;
-  padding: 0 1.5rem;
+  min-height: 2.875rem;
+  padding: 0 1.375rem;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--color-surface-raised) 80%, transparent);
   color: var(--color-text);

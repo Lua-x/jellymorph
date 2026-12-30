@@ -17,7 +17,7 @@
 
 .title {
   margin: 0;
-  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.4375rem);
+  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
   font-weight: 800;
 }
 

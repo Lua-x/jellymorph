@@ -8,7 +8,7 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: clamp(26rem, 38vw, 44rem);
+  min-height: clamp(26rem, 38vw, min(44rem, 70vh));
   overflow: hidden;
   isolation: isolate;
   border: 0.1875rem solid var(--mn-ink);
@@ -89,7 +89,7 @@
 .title {
   margin: 0;
   color: var(--mn-yellow);
-  font-size: clamp(2.5rem, 1.5rem + 3vw, 5rem);
+  font-size: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
   line-height: 0.98;
   overflow-wrap: anywhere;
   text-shadow:

@@ -21,7 +21,7 @@
   transform: none;
 }
 
-/* --- Bar: three floating pieces of glass ---------------------------------------------------- */
+/* --- Bar: brand, the sections as a pill of glass, profile ------------------------------------ */
 
 .header {
   position: fixed;
@@ -32,29 +32,49 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 1rem;
+  gap: 1.5rem;
   min-height: var(--gl-nav-height);
-  padding: calc(0.875rem + var(--overscan-y)) var(--page-gutter) 0.875rem;
+  padding: calc(0.625rem + var(--overscan-y)) var(--page-gutter) 0.625rem;
   pointer-events: none;
 }
 
-/* After scrolling, a soft shade keeps the content from fighting the bar. */
+/* Once the page is scrolled, the whole bar is one sheet of frosted glass. */
 .header::before {
   position: absolute;
-  inset: 0 0 -1.5rem;
+  inset: 0;
   z-index: -1;
-  background: linear-gradient(var(--color-bg) 60%, transparent);
+  border-bottom: 1px solid var(--gl-glass-border);
+  background: var(--gl-bar);
   content: '';
   opacity: 0;
-  transition: opacity var(--duration-slow) var(--ease-standard);
+  backdrop-filter: var(--gl-blur);
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+.header[data-scrolled] {
+  pointer-events: auto;
 }
 
 .header[data-scrolled]::before {
-  opacity: 0.94;
+  opacity: 1;
 }
 
 .header > * {
   pointer-events: auto;
+}
+
+/* Over a stage the bar belongs to the picture: light on dark, whatever the color scheme. */
+.shell:has([data-stage]) .header:not([data-scrolled]) {
+  --color-text: #ffffff;
+  --color-text-muted: rgb(255 255 255 / 80%);
+  --logo-shape: #f4f5f7;
+  --logo-dot: #0a0a0c;
+  --gl-glass: var(--gl-stage-glass);
+  --gl-glass-strong: rgb(28 29 33 / 88%);
+  --gl-glass-border: rgb(255 255 255 / 14%);
+  --gl-tab: rgb(255 255 255 / 18%);
+  --gl-tab-hover: rgb(255 255 255 / 11%);
+  --gl-ring: #ffffff;
 }
 
 .brand {
@@ -62,19 +82,15 @@
   align-items: center;
   justify-self: start;
   gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0 1rem 0 0.75rem;
-  border: 1px solid var(--gl-glass-border);
-  border-radius: 999px;
-  background: var(--gl-bar);
+  min-height: 2.5rem;
+  border-radius: 0.5rem;
   color: var(--color-text);
   text-decoration: none;
-  backdrop-filter: var(--gl-blur);
   transition: transform var(--duration-base) var(--ease-emphasized);
 }
 
 .brand:is(:hover, :focus-visible) {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
 .brand:focus-visible {
@@ -83,12 +99,12 @@
 }
 
 .logo {
-  font-size: 1.625rem;
+  font-size: 1.5rem;
 }
 
 .brandName {
-  font-size: 1.0625rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 650;
   letter-spacing: -0.02em;
 }
 
@@ -98,18 +114,32 @@
 }
 
 .pill {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.125rem;
   max-width: 100%;
   margin: 0;
-  padding: 0.3125rem;
-  border: 1px solid var(--gl-glass-border);
+  padding: 0.25rem;
   border-radius: 999px;
-  background: var(--gl-bar);
-  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 18%);
   list-style: none;
+}
+
+/* The pill's own glass; the frosted bar takes over once the page is scrolled. */
+.pill::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--gl-glass-border);
+  border-radius: inherit;
+  background: var(--gl-glass);
+  content: '';
   backdrop-filter: var(--gl-blur);
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+.header[data-scrolled] .pill::before {
+  opacity: 0;
 }
 
 .tab,
@@ -117,26 +147,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.375rem;
-  padding: 0 1rem;
+  min-height: 2rem;
+  padding: 0 0.875rem;
   border-radius: 999px;
-  color: var(--color-text);
-  font-size: 0.9375rem;
-  font-weight: 600;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
 
 .searchTab {
-  width: 2.375rem;
+  width: 2.25rem;
   padding: 0;
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
 }
 
-/* Focus = hover: a lighter pill under the label. */
+/* Focus = hover: full brightness on a lighter pill. */
 .tab:is(:hover, :focus-visible),
 .searchTab:is(:hover, :focus-visible) {
-  background: var(--gl-glass-hover);
+  background: var(--gl-tab-hover);
+  color: var(--color-text);
 }
 
 .tab:focus-visible,
@@ -145,11 +176,11 @@
   outline-offset: -2px;
 }
 
-/* The current section is a solid pill, as on the other side of the glass. */
+/* The current section. */
 .active,
 .active:is(:hover, :focus-visible) {
-  background: var(--gl-button);
-  color: var(--gl-on-button);
+  background: var(--gl-tab);
+  color: var(--color-text);
 }
 
 .tools {
@@ -168,14 +199,13 @@
 .profileButton {
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0.1875rem;
-  border: 1px solid var(--gl-glass-border);
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
-  background: var(--gl-bar);
+  background: transparent;
   cursor: pointer;
-  backdrop-filter: var(--gl-blur);
   transition: transform var(--duration-base) var(--ease-emphasized);
 }
 
@@ -198,10 +228,10 @@ span.avatar {
   position: absolute;
   top: calc(100% + 0.75rem);
   right: 0;
-  width: 17rem;
-  padding: 0.5rem;
+  width: 15.5rem;
+  padding: 0.375rem;
   border: 1px solid var(--gl-glass-border);
-  border-radius: 1.25rem;
+  border-radius: 0.875rem;
   background: var(--gl-glass-strong);
   box-shadow: var(--shadow-overlay);
   backdrop-filter: var(--gl-blur);
@@ -224,7 +254,9 @@ span.avatar {
   display: grid;
   margin: 0;
   padding: 0.5rem 0.75rem 0.75rem;
-  font-weight: 700;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .panelServer {
@@ -252,14 +284,14 @@ span.avatar {
   align-items: center;
   gap: 0.75rem;
   width: 100%;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   padding: 0 0.75rem;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -271,7 +303,7 @@ span.avatar {
 }
 
 .menuItem:is(:hover, :focus-visible):not(:disabled) {
-  background: var(--gl-glass-hover);
+  background: var(--gl-tab-hover);
 }
 
 .menuItem:focus-visible {
@@ -301,7 +333,7 @@ span.avatar {
   display: none;
 }
 
-:global([data-motion='reduced']) .header::before,
+:global([data-motion='reduced']) :is(.header, .pill)::before,
 :global([data-motion='reduced']) :is(.brand, .profileButton, .panel) {
   animation: none;
   transition: none;
@@ -318,13 +350,16 @@ span.avatar {
     white-space: nowrap;
   }
 
-  .brand {
-    padding: 0 0.5rem;
-  }
-
   .tab {
     padding: 0 0.75rem;
-    font-size: 0.875rem;
+  }
+}
+
+/* Fingers need more room than a pointer. */
+@media (pointer: coarse) {
+  .tab,
+  .searchTab {
+    min-height: 2.5rem;
   }
 }
 
@@ -371,9 +406,9 @@ span.avatar {
     min-width: 5rem;
     padding: 0.375rem 0.75rem;
     border-radius: 999px;
-    color: var(--color-text);
+    color: var(--color-text-muted);
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     text-decoration: none;
   }
 
@@ -382,7 +417,8 @@ span.avatar {
   }
 
   .tabBarLink:is(:hover, :focus-visible) {
-    background: var(--gl-glass-hover);
+    background: var(--gl-tab-hover);
+    color: var(--color-text);
   }
 
   .tabBarLink:focus-visible {
@@ -392,8 +428,8 @@ span.avatar {
 
   .tabBarActive,
   .tabBarActive:is(:hover, :focus-visible) {
-    background: var(--gl-button);
-    color: var(--gl-on-button);
+    background: var(--gl-tab);
+    color: var(--color-text);
   }
 }
 

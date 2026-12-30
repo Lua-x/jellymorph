@@ -156,6 +156,12 @@ All values are CSS custom properties under the theme scope. Theme CSS stays in t
 
 **Theme-neutral sizes** live in `src/app/base.css` and apply to every theme: `--page-gutter` (page margin including TV overscan), `--overscan-x`/`--overscan-y`, z-index levels, safe area.
 
+**Sizes:** `rem` is 16 px in windows up to 2560 px wide and grows to 24 px at 3840 px, so a larger window shows more titles instead of larger ones. Only TV mode scales with the screen (§6). `rem` in a media query always counts 16 px, whatever the root font size is. The bundled themes keep to this:
+
+- A stage takes 50–80 % of the window's height (a limit in `vh`), so the first row shows below it.
+- Rows show more cards from `140rem`, except on TVs (`@media (min-width: 140rem) { :global(html:not([data-device='tv'])) .row { … } }`).
+- Buttons are 2.5 rem high, the main action of a page 2.75 to 2.875 rem.
+
 **Shared CSS building blocks:** whoever takes over classes of a shared module through `composes` (e.g. frames with corner marks) should read their base values as `var(--name, default)` and set positioning with `:where()`. Otherwise the load order of the CSS files decides whether the component gets its own values through.
 
 **Page grids** need `grid-template-columns: minmax(0, 1fr)`. Otherwise a column grows with a long row of cards and the page scrolls sideways. An E2E test checks this.
@@ -209,6 +215,8 @@ Only details (`/item/:id`) open as an overlay; `overlay` on other targets (perso
 - `ItemDetailPageProps.layout` and `SeriesPageProps.layout` have `actions` (buttons in order) and `facts` (details in order, only the visible ones). The easiest way is for the theme to build a map from ID to element and draw `layout.actions.map(…)`; details shown in several places follow the same list.
 - `NavModel.items` is already arranged; themes do not reorder the entries themselves (search as an icon in another place is allowed).
 - A theme offers exactly the home areas listed in its `layout.home`. `topRated` and `upcoming` (since 1.4) are only loaded and only appear in the arrangement for themes that list them (Onyx); Classic's list leaves them out. Upcoming episodes have `available: false`: `isPlayable()` is then `false`, and a card should show the air date (`premiereDate`) instead of a progress bar.
+
+**Format labels (since 1.9):** `MediaItem.formats` says what the file offers as short labels, e.g. `["4K", "Dolby Vision", "Dolby Atmos"]` (`src/domain/formats.ts`; proper names, the same in every language). It is filled for the titles of the stage and on detail pages; a series carries the labels of the episode that "Play" starts. On cards it is empty, because lists do not load the streams. Themes draw them for the fact `videoQuality` with `<FormatLabels formats={item.formats} className={…} />` (`default/components`), plugins with `item.formats.map(…)`. Text only: the formats' logos belong to their owners. `ItemDetail.videoLabel` stays for older plugins and holds the picture part as one text.
 
 **Interface sounds:** a theme with `features: { uiSounds: true }` gets the switch "Interface sounds" in the settings (off by default, stored per user on the server). The theme creates the sounds itself and only plays them while `useUiSounds()` returns `true`.
 
@@ -265,7 +273,7 @@ For `Hero`, `Row` and `MediaCard` this means:
 - [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run check:bundle` without errors; theme chunk below 80 KB JS gzip
 - [ ] Loading, empty and error states on every page
 - [ ] `npm run test:e2e` green, including the axe check in every color scheme; add the new theme to `e2e/accessibility.spec.ts` (checks every page, including the ones taken over from Classic)
-- [ ] `npm run shots`: 1920×1080, 3840×2160, 1280×800, 390×844 looked at; TV mode 1080p and 4K
+- [ ] `npm run shots`: 1920×1080, 3840×2160, 1280×800, 390×844 looked at; TV mode 1080p and 4K; the first row shows below the stage
 - [ ] Every page usable with arrow keys, Enter and Back only; focus = hover
 - [ ] Reduced motion checked; effects only over pictures and headings, never over body text
 - [ ] `npm run previews` run, preview pictures checked in; README pictures via `npm run readme-shots` (entry in `e2e/readme.spec.ts`)

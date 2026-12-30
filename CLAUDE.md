@@ -164,6 +164,7 @@ On start, the container writes `config.js` (`window.__APP_CONFIG__`). The app re
 
 - Movie: backdrop, logo, metadata (year, runtime, rating, community rating, genres), overview, cast, available audio/subtitle tracks, play/resume/from the start, local trailer, favorite, mark as played, similar titles
 - Series: season selection, episode list with progress, next episode highlighted
+- Format labels (added 2026-12-30): what the file really offers in picture and sound (4K, Dolby Vision, HDR10+, Dolby Atmos, DTS:X, 5.1 …), as plain text without the formats' logos; on the title stage too
 
 ### Search
 
@@ -199,6 +200,7 @@ On start, the container writes `config.js` (`window.__APP_CONFIG__`). The app re
 - Mouse, touch, keyboard and remote control (arrows, Enter, Back)
 - Every interactive element is focusable. The focus state is at least as clear as the hover state – in every theme: focus = hover.
 - Responsive: phones from 360 px, tablet, desktop, TV in 1080p and 4K (10-foot UI with larger type and an overscan margin)
+- Compact on desktops (since 2026-12-30): a larger window shows more titles, not larger ones, and the first row shows below the title stage
 - Installable as a PWA (manifest, icons; no offline caching of media)
 - Pictures always with a BlurHash placeholder from Jellyfin
 
@@ -241,10 +243,10 @@ Model: Netflix
 Model: Apple TV
 
 - A centered pill-shaped tab bar at the top with a blurred background
-- Full-screen hero carousel with automatic change and a page indicator
+- Hero carousel over the full width and about three quarters of the window's height, with automatic change and a page indicator
 - tvOS focus effect: the card lifts, a slight 3D tilt towards the pointer, light reflection
-- Frosted glass surfaces (`backdrop-filter`), lots of white space, large radii, calm spring animations
-- Detail page: full-screen backdrop with a gradient, title logo instead of text, glass buttons
+- Frosted glass surfaces (`backdrop-filter`), clear spacing, moderate radii, calm spring animations; compact and restrained (user request 2026-12-30, before that full-screen with large radii)
+- Detail page: a stage over the full width with a gradient, title logo instead of text, glass buttons
 - Light and dark mode; font e.g. Inter
 
 ### horizon – "Horizon"
@@ -372,6 +374,7 @@ From here on: phase n → next minor version (1.x.0), bug fixes as a patch (1.x.
 - [x] Phase 18 – Theme moon (§6) → v1.6.0 _(done 2026-10-26, renamed from "Moonshot" and approved 2026-10-30)_
 - [x] Phase 19 – Desktop apps for Windows, macOS and Linux: the web app in a Qt shell, playback through mpv, installers for all three systems → v1.7.0. Plan in docs/desktop.md _(plan approved 2026-12-10, done 2026-12-12: 19.1 shell, 19.2 mpv playback, 19.3 installers, 19.4 polish; the Windows app tried locally, the macOS and Linux apps are first built in the release run; published with 1.8.0)_
 - [x] Phase 20 – Picker wheel (§5): a page that draws a random title from the chosen libraries, in every theme → v1.8.0 _(user request and done 2026-12-23; the user asked for the release on GitHub the same day)_
+- [x] Phase 21 – Compact look and format labels (§5): sizes in every theme, Glass more restrained, labels such as Dolby Vision and Dolby Atmos on the title stage and the detail pages → v1.9.0 _(user request and done 2026-12-30)_
 
 Apps for every platform are planned since 2026-12-10 (user decision), starting with the desktop; this replaces the decision of 2026-10-14. Not planned: SSO.
 
@@ -604,6 +607,15 @@ Claude Code records important architecture decisions and deviations here, with r
   - **Tests:** `e2e/picker.spec.ts` (desktop and mobile: spin, the title under the pointer is the drawn one, Back, play, no sideways overflow; chosen libraries and how many titles they have; watched titles stay out, a small library shrinks until none is left; reduced motion with axe; arrow keys in TV mode), the wheel in the axe check of every page, a unit test for the draw, the bars at tablet widths and the height of the stages in `e2e/long-content.spec.ts`. Screenshots `p1-…p2-picker-*` in every theme.
 - **2026-12-23 – 1.8.0 on GitHub** (user request: "push it to the GitHub release too"): a release there only comes from a tag, so Claude sets `v1.8.0` this time. 1.7.0 never reached GitHub; its desktop apps are part of this release. As with phase 18, `main` gets phase 19 as one commit, because the release notes list the commits; its single steps stay on the branch `phase-19-desktop` on Forgejo, where the preview tag points.
   - **The first app builds on GitHub failed** and were repaired before the tag (docs/desktop.md §5): Visual Studio 2026 on the Windows runner needs C++20 and the silent setup still asked a question there, linuxdeploy stumbled over Qt's GPS plugin, GitHub first had no free Mac, there pkg-config did not find Homebrew's mpv, and mpv refused to start because Qt had taken over the system's number format (a German Linux would have been affected too). The apps now build next to the CI instead of after it (results after 4 minutes instead of 25) and report the end of their log as annotations.
+  - **Published on 2026-12-30** (tag `v1.8.0` on `eb3b01c`): the image for amd64 and arm64, the theme starter and all three desktop apps.
+- **2026-12-30 – Phase 21, compact look and format labels** (user request: the app looked a bit big and not like a real streaming app; more serious, but still clean and simple; plus labels such as Dolby Vision and Dolby Atmos, depending on what the file has):
+  - **Why it looked big:** the root font size grew with the window from 1920 px on. On the user's screens (2560×1440 at 100 %) everything was a third larger than at 1920 px, a zoomed page instead of more content. Now 16 px up to 2560 px, then up to 24 px at 3840 px (before: 32 px); only TV mode scales with the screen. `--content-max-width` is 160rem.
+  - **Every theme:** stages between 50 and 80 % of the window's height, so the first row (in Cobalt and Moon the library tiles) shows without scrolling; more cards per row from 140rem, except on TVs; buttons 2.5 to 2.875rem; row headings at most 1.375rem (Moon 1.75rem); about 12 posters per line in the library at 2560 px.
+  - **Glass**, the user's own theme, got the calmer look: a bar of 4rem that turns into one sheet of frosted glass when scrolling, the current tab a translucent pill instead of a solid white one, brand and profile without capsules, card corners of 0.625rem, whole cards in every row, lift 1.05 and tilt 4° (before 1.08 and 7°), facts without middle dots. Over a stage the bar is light on dark in both color schemes.
+  - **Labels** (`src/domain/formats.ts`, architecture.md §6.1): read from the probed streams, never guessed from file names; `VideoRangeType` and `AudioSpatialFormat` checked in Jellyfin's source. They take the place of "4K · HDR" as the fact `videoQuality`, so stored arrangements still apply. Cards in rows and libraries stay without labels: their lists would have to load the streams of every title (about 5 KB each), and the cards stay clean. Crimson's stage shows no facts by design, only its details.
+  - **Names, not logos** (§2): the labels are plain text; the README says that the names are trademarks of their owners.
+  - **Contract:** `MediaItem.formats` is new, `ItemDetail.videoLabel` stays for plugin themes.
+  - **Found while checking:** Chromium drops a whole `background` whose `radial-gradient` size mixes % and lengths in `max()`; `max-height` on an element with `aspect-ratio` also shrinks its automatic width (Constellation's banner, now `width: 100%`). 4:3 pictures in 1080p were labelled 720p, because only the width counted.
 - **2026-10-07 – MSW 3 through the Vite plugin `msw/vite` in `worker-only` mode.** It serves `mockServiceWorker.js` in the dev server and puts it into `dist/` on build. The file is therefore not in the repo and always matches the installed MSW version. It is started through the stable `setupWorker` API, not the experimental `virtual:msw`.
 
 - **2026-10-07 – SDK 1.0.0 despite the minimum version 10.10.** `@jellyfin/sdk` 1.0.0 is generated against the OpenAPI of Jellyfin 12.0 (classes renamed, e.g. `ItemsApi` → `LibraryApi`, `PlaystateApi` → `SessionApi`). A comparison of all endpoint paths with SDK 0.11.0 (= Jellyfin 10.10) shows: every path the client needs exists unchanged in 10.10. The SDK's `MINIMUM_VERSION` is still 10.10.0. Details: docs/architecture.md §1.2.

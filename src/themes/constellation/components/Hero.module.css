@@ -45,8 +45,10 @@
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
   aspect-ratio: 3 / 1;
   min-height: 17rem;
+  max-height: max(17rem, 54vh);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   color: #ffffff;
@@ -55,6 +57,7 @@
 }
 
 .skeleton {
+  width: calc(100% - 2 * var(--page-gutter));
   margin: 0 var(--page-gutter);
   background: linear-gradient(120deg, var(--color-surface-raised), var(--color-surface));
 }

@@ -3,7 +3,7 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: min(56.25cqi, 88vh);
+  min-height: min(56.25cqi, 80vh);
   margin: calc((var(--cr-nav-height) + var(--overscan-y) + 1.5rem) * -1)
     calc(var(--page-gutter) * -1) 0;
   padding: 7rem var(--page-gutter) clamp(4rem, 9cqi, 9rem);
@@ -17,7 +17,7 @@
 }
 
 .skeleton {
-  min-height: min(56.25cqi, 88vh);
+  min-height: min(56.25cqi, 80vh);
   background: linear-gradient(120deg, var(--color-surface), var(--color-bg));
 }
 
@@ -91,12 +91,12 @@
 .content {
   display: grid;
   gap: 1.25rem;
-  width: min(40rem, 45cqi);
+  width: min(36rem, 45cqi);
   min-width: min(100%, 22rem);
 }
 
 .logo {
-  height: clamp(4.5rem, 12cqi, 11rem);
+  height: clamp(4.5rem, 12cqi, 9rem);
   margin: 0;
   transform-origin: left bottom;
   transition: transform 1.2s var(--ease-emphasized);
@@ -109,7 +109,7 @@
 
 .title {
   margin: 0;
-  font-size: clamp(2.25rem, 1.5rem + 3.5cqi, 4.5rem);
+  font-size: clamp(2.25rem, 1.5rem + 3.5cqi, 4rem);
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -120,7 +120,7 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: clamp(1rem, 0.9rem + 0.4cqi, 1.3rem);
+  font-size: clamp(1rem, 0.9rem + 0.4cqi, 1.125rem);
   line-height: 1.45;
   text-shadow: 0 1px 4px rgb(0 0 0 / 60%);
   transition: opacity 1.2s var(--ease-standard);

@@ -13,8 +13,8 @@ import { useLift } from './useLift';
 type Shape = 'poster' | 'wide';
 
 const SIZES: Record<Shape, string> = {
-  poster: '(min-width: 120rem) 12vw, (min-width: 64rem) 16vw, (min-width: 40rem) 24vw, 40vw',
-  wide: '(min-width: 120rem) 18vw, (min-width: 64rem) 24vw, (min-width: 40rem) 36vw, 75vw',
+  poster: '(min-width: 100rem) 10vw, (min-width: 64rem) 15vw, (min-width: 40rem) 22vw, 34vw',
+  wide: '(min-width: 100rem) 15vw, (min-width: 64rem) 23vw, (min-width: 40rem) 34vw, 62vw',
 };
 
 const FALLBACK_ICONS = {

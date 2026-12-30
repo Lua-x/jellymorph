@@ -127,7 +127,10 @@ function EpisodeCard({ episode, next }: { episode: MediaItem; next: boolean }) {
       </button>
       <div className={styles.text}>
         <span className={styles.meta} aria-hidden="true">
-          {number !== null && number !== undefined && tGlass('detail.episode', { number })}
+          {number !== null && number !== undefined && (
+            <span>{tGlass('detail.episode', { number })}</span>
+          )}
+          {episode.runtimeMinutes !== null && <span>{runtimeText(t, episode.runtimeMinutes)}</span>}
           {next && <span className={styles.nextBadge}>{t('detail.nextUp')}</span>}
         </span>
         {next && <span className="visually-hidden">{t('detail.nextUp')}</span>}
@@ -141,7 +144,6 @@ function EpisodeCard({ episode, next }: { episode: MediaItem; next: boolean }) {
             <Icon name="info" />
           </AppLink>
         </span>
-        <span className={styles.runtime}>{runtimeText(t, episode.runtimeMinutes)}</span>
         {episode.overview && <span className={styles.overview}>{episode.overview}</span>}
       </div>
     </div>
@@ -227,20 +229,22 @@ export function SeriesPage({
       />
       <div className={styles.body}>
         <section className={styles.section} aria-labelledby={episodesHeadingId}>
-          <h2 id={episodesHeadingId} className={styles.heading}>
-            {t('detail.episodes')}
-          </h2>
+          <div className={styles.head}>
+            <h2 id={episodesHeadingId} className={styles.heading}>
+              {t('detail.episodes')}
+            </h2>
+            {seasons.status === 'success' && seasons.data.length > 1 && (
+              <SeasonTabs
+                seasons={seasons.data}
+                selectedId={selectedSeasonId}
+                onSelect={onSelectSeason}
+                panelId={panelId}
+              />
+            )}
+          </div>
           {seasons.status === 'pending' && <LoadingState variant="section" />}
           {seasons.status === 'error' && (
             <ErrorState variant="section" error={seasons.error} onRetry={seasons.retry} />
-          )}
-          {seasons.status === 'success' && seasons.data.length > 1 && (
-            <SeasonTabs
-              seasons={seasons.data}
-              selectedId={selectedSeasonId}
-              onSelect={onSelectSeason}
-              panelId={panelId}
-            />
           )}
           <div
             id={panelId}

@@ -112,6 +112,7 @@ The pictures show the demo mode with made-up titles and generated artwork.
 - **Home page:** continue watching, next up, new per library, favorites, collections and genres, in the order of your Jellyfin libraries; Onyx adds the best rated titles and the upcoming episodes.
 - **Libraries:** a fast grid even with thousands of titles, sorting, filters (genre, year, watched, favorites) and an A–Z jump bar.
 - **Details and series:** cast, audio and subtitle tracks, trailers, seasons, episodes with progress, the next episode highlighted. Live search, grouped by type.
+- **Format labels:** the title stage and the detail pages say what the file really offers: 4K, Dolby Vision, HDR10+, HDR10, Dolby Atmos, DTS:X, 7.1 or 5.1.
 - **Picker wheel:** for evenings when nobody can decide. Choose the libraries that take part, spin, and play the title the wheel stops at. Every spin draws from all of their titles, or only from those you have not watched yet.
 - **Player:** plays directly where the browser can, otherwise through HLS transcoding. Audio and subtitle choice (picture subtitles are burned in), quality, speed, full screen, picture-in-picture, preview thumbnails on the timeline, "Skip intro", next episode with countdown. Progress goes back to Jellyfin, so "Continue watching" is right on every device.
 - **Administration (for administrators):** an "Edit" menu on every detail page: identify, edit metadata, choose, upload or delete pictures, search, upload or delete subtitles, refresh metadata, delete the item. Plus "Scan library" and a link to Jellyfin's dashboard in the profile menu (you sign in there once with your Jellyfin account). Other users see none of this.
@@ -337,7 +338,7 @@ Jellyfin 10.10 and later is supported, including 12.x.
 
 ## Notes
 
-The themes take their cues from common streaming interfaces. Jellymorph is not affiliated with the providers of these services and claims no trademark rights. Jellymorph is also an unofficial client and not a project of the Jellyfin team.
+The themes take their cues from common streaming interfaces. Jellymorph is not affiliated with the providers of these services and claims no trademark rights. Jellymorph is also an unofficial client and not a project of the Jellyfin team. The names of picture and sound formats (such as Dolby Vision, Dolby Atmos and DTS:X) are trademarks of their owners; the app only uses them to say what a file contains.
 
 ## License
 

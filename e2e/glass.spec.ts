@@ -152,7 +152,7 @@ test('cards lift on focus and lean towards the pointer @desktop-only', async ({ 
   await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.15);
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.1);
   const hovered = await settledTransform(tile);
-  expect(scaleOf(hovered)).toBeGreaterThan(1.05);
+  expect(scaleOf(hovered)).toBeGreaterThan(1.03);
   expect(leans(hovered)).toBe(true);
 
   // Pointer gone: back to rest.
@@ -163,11 +163,11 @@ test('cards lift on focus and lean towards the pointer @desktop-only', async ({ 
   await page.keyboard.press('Shift');
   await card.focus();
   const focused = await settledTransform(tile);
-  expect(scaleOf(focused)).toBeGreaterThan(1.05);
+  expect(scaleOf(focused)).toBeGreaterThan(1.03);
   expect(leans(focused)).toBe(false);
 });
 
-test('details fill the window with the title, glass buttons, cast and facts', async ({ page }) => {
+test('details show the title, glass buttons, cast and facts', async ({ page }) => {
   await useGlass(page);
   const movie = (await demoItems(page, 'Movie'))[0];
   if (!movie) throw new Error('No movie in the demo');
@@ -247,9 +247,21 @@ test('the light scheme keeps the glass readable and accessible @desktop-only', a
   const tab = page
     .getByRole('navigation', { name: 'Hauptnavigation' })
     .first()
-    .getByRole('link', { name: 'Filme' });
-  expect(await tab.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(27, 27, 31)');
+    .getByRole('link', { name: 'Startseite' });
+  const color = () => tab.evaluate((element) => getComputedStyle(element).color);
+  // Over the stage the bar is light on dark in both schemes, below it the scheme decides.
+  expect(await color()).toBe('rgb(255, 255, 255)');
   await expectNoA11yViolations(page);
+  await page.evaluate(() => {
+    window.scrollTo(0, window.innerHeight);
+  });
+  await expect.poll(color).toBe('rgb(27, 27, 31)');
+  await expectNoA11yViolations(page);
+});
+
+test('the first shelf shows below the stage @desktop-only', async ({ page }) => {
+  await useGlass(page);
+  await expect(cards(page, 'Weiterschauen').first()).toBeInViewport({ ratio: 0.4 });
 });
 
 test('arrow keys reach the shelves; focus looks like hover @desktop-only', async ({ page }) => {
@@ -339,7 +351,7 @@ test.describe('reduced motion', () => {
     await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.15);
     await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.1);
     const transform = await settledTransform(tileOf(card));
-    expect(scaleOf(transform)).toBeGreaterThan(1.05);
+    expect(scaleOf(transform)).toBeGreaterThan(1.03);
     expect(leans(transform)).toBe(false);
   });
 });

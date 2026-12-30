@@ -16,9 +16,9 @@ import de from './i18n/de.json';
 import en from './i18n/en.json';
 
 /**
- * Glass: frosted surfaces, a centered pill for the sections, a full-screen hero carousel and
- * cards that lift and lean towards the pointer, in a dark and a light scheme. Sign-in, library,
- * favorites, settings and the states use the Classic components in Glass colors.
+ * Glass: frosted surfaces, a centered pill for the sections, a wide hero carousel and cards that
+ * lift and lean towards the pointer, in a dark and a light scheme. Sign-in, library, favorites,
+ * settings and the states use the Classic components in Glass colors.
  */
 export const theme: ThemeModule = {
   contractVersion: THEME_CONTRACT_VERSION,
@@ -41,9 +41,9 @@ export const theme: ThemeModule = {
         'year',
         'runtime',
         'genres',
+        'communityRating',
         'officialRating',
         'videoQuality',
-        'communityRating',
         'tagline',
         'directors',
         'studios',

@@ -2,6 +2,25 @@
 
 All notable changes to Jellymorph. Versions follow [Semantic Versioning](https://semver.org/). The release notes on GitHub are also generated automatically from the commits.
 
+## 1.9.0 – 2026-12-30
+
+A more compact, calmer look, and labels for what a file offers.
+
+### New
+
+- **Format labels** on the detail pages of every theme and on the title stages (except Crimson's, which shows no facts): 8K, 4K, 1080p, 720p, Dolby Vision, HDR10+, HDR10, HLG, Dolby Atmos, DTS:X, 7.1, 6.1 and 5.1, read from what Jellyfin found in the file, so a title only carries what it really has. A series shows the labels of the episode that "Play" starts. They replace the "4K · HDR" of before and can be moved or hidden under _Settings → Arrangement_ ("Picture and sound").
+- For theme authors: `MediaItem.formats` with these labels.
+
+### Changed
+
+- **More titles instead of larger ones:** on large screens everything used to grow with the window; at 2560 pixels, pictures, text and buttons were a third larger than at 1920. They now keep their size up to there, and the space goes to more titles per row and more posters per line in the libraries. Title stages are lower in every theme, so the first row shows without scrolling. TV mode keeps its large type.
+- **Glass** is calmer: a slim bar that turns into one sheet of frosted glass when scrolling, quiet tabs, smaller buttons and corners, whole cards in every row, a gentler lift, and on series pages the heading and the seasons on one line.
+
+### Fixed
+
+- 4:3 titles in 1080p, whose picture is only 1440 pixels wide, were labelled 720p.
+- Neon Grid: a long episode title in the play button made series pages wider than narrow phones.
+
 ## 1.8.0 – 2026-12-23
 
 A picker wheel for evenings when nobody can decide.

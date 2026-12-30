@@ -9,7 +9,7 @@
   border-radius: var(--radius-control);
   font: inherit;
   font-weight: 600;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1;
   cursor: pointer;
   user-select: none;
@@ -58,18 +58,25 @@
 }
 
 .md {
-  min-height: 2.75rem;
+  min-height: 2.5rem;
 }
 
 .lg {
-  min-height: 3.25rem;
-  padding: 0 1.5rem;
+  min-height: 2.875rem;
+  padding: 0 1.375rem;
   font-size: 1rem;
 }
 
 .block {
   display: flex;
   width: 100%;
+}
+
+/* Fingers need more room than a pointer. */
+@media (pointer: coarse) {
+  .md {
+    min-height: 2.75rem;
+  }
 }
 
 .primary {

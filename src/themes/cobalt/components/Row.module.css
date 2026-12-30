@@ -21,7 +21,7 @@
 
 .title {
   margin: 0;
-  font-size: clamp(1.125rem, 1rem + 0.45vw, 1.5rem);
+  font-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
   font-weight: 800;
   letter-spacing: -0.015em;
 }
@@ -129,6 +129,17 @@
 
 .viewport:hover .arrow {
   opacity: 1;
+}
+
+/* Large windows show more titles, not larger ones; a TV keeps them large. */
+@media (min-width: 140rem) {
+  :global(html:not([data-device='tv'])) .row {
+    --per-row: 11.3;
+  }
+
+  :global(html:not([data-device='tv'])) .row[data-shape='landscape'] {
+    --per-row: 7.3;
+  }
 }
 
 @media (max-width: 120rem) {

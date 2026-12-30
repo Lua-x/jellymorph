@@ -9,14 +9,17 @@
 :root {
   /* The gutter includes the TV overscan margin (0 elsewhere). */
   --page-gutter: calc(clamp(1rem, 4vw, 3rem) + var(--overscan-x));
-  --content-max-width: 120rem;
+  --content-max-width: 160rem;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
-/* 16px up to 1920px wide, then grows linearly to 32px at 3840px (4K at device pixel ratio 1). */
+/*
+ * 16px up to 2560px wide, then grows linearly to 24px at 3840px (4K at device pixel ratio 1).
+ * Larger windows show more titles instead of larger ones; only TV mode scales with the screen.
+ */
 html {
-  font-size: clamp(16px, calc(100vw / 120), 32px);
+  font-size: clamp(16px, calc(100vw / 160), 24px);
 }
 
 body {

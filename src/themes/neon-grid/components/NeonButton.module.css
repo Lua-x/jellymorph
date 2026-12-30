@@ -156,9 +156,9 @@
 .lg {
   --cut: 0.75rem;
 
-  min-height: 3.25rem;
-  padding: 0 1.75rem;
-  font-size: 1.125rem;
+  min-height: 2.875rem;
+  padding: 0 1.5rem;
+  font-size: 1rem;
 }
 
 .block {

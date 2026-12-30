@@ -349,6 +349,17 @@
   font-size: 0.875rem;
 }
 
+/* Large windows show more titles, not larger ones; a TV keeps them large. */
+@media (min-width: 140rem) {
+  :global(html:not([data-device='tv'])) .suggestions {
+    --per-row: 6.3;
+  }
+
+  :global(html:not([data-device='tv'])) .episodeTrack {
+    --per-row: 5.3;
+  }
+}
+
 @media (max-width: 90rem) {
   .suggestions {
     --per-row: 4.3;
