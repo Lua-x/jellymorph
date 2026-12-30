@@ -15,6 +15,7 @@
   flex: none;
   align-items: center;
   justify-content: center;
+  max-width: 100%;
   min-height: 2.75rem;
   padding: 0 1.35rem;
   border: 0;
