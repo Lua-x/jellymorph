@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { chooseTheme, signInAs, waitForAnimations } from './helpers';
+import { chooseTheme, signInAs, waitForAnimations, waitForVisibleImages } from './helpers';
 
 /**
  * Preview images for the theme picker (architecture §7.6): real screenshots of the demo, one
@@ -42,9 +42,13 @@ test.describe('theme previews @previews', () => {
           await page.goto('/');
         }
         await expect(page.getByRole('region', { name: 'Weiterschauen' })).toBeVisible();
+        // The title stage loads on its own; until then there is only its placeholder.
+        await expect(
+          page.getByRole('region', { name: /^(Empfohlen|Tipp des Tages)$/ }),
+        ).toBeVisible();
         // Titles of some themes decode themselves after they appear.
         await page.waitForFunction(() => !document.querySelector('[data-active]'));
-        await page.waitForFunction(() => [...document.images].every((image) => image.complete));
+        await waitForVisibleImages(page);
         await waitForAnimations(page);
         await page.waitForTimeout(400);
         await page.screenshot({

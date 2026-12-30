@@ -11,7 +11,8 @@ async function videoState(page: Page) {
 
 /** Without a user gesture the browser may block autoplay; then the big play button starts it. */
 async function ensurePlaying(page: Page) {
-  const play = page.getByRole('button', { name: 'Abspielen', exact: true });
+  // While paused, phones show a second, large button in the middle.
+  const play = page.getByRole('button', { name: 'Abspielen', exact: true }).first();
   await expect(page.getByRole('group', { name: 'Videoplayer' })).toBeVisible();
   await expect
     .poll(async () => {

@@ -46,6 +46,17 @@ export async function waitForAnimations(page: Page): Promise<void> {
   );
 }
 
+/** Waits for the pictures in the window; those outside it only load when they are scrolled into view. */
+export async function waitForVisibleImages(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    [...document.images].every((image) => {
+      if (image.complete) return true;
+      const { top, right, bottom, left } = image.getBoundingClientRect();
+      return bottom < 0 || top > window.innerHeight || right < 0 || left > window.innerWidth;
+    }),
+  );
+}
+
 /** Fails with the list of WCAG A/AA violations, if any. */
 export async function expectNoA11yViolations(page: Page): Promise<void> {
   // Mid-animation text is semi-transparent and would fail the contrast check.

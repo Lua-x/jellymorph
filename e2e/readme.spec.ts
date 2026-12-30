@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { expect, test, type Page } from './fixtures';
-import { chooseTheme, signInAs } from './helpers';
+import { chooseTheme, signInAs, waitForVisibleImages } from './helpers';
 
 /**
  * Pictures of every theme for the README (`npm run readme-shots`). They are checked in under
@@ -13,13 +13,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 async function settle(page: Page) {
   await page.mouse.move(1279, 799);
-  await page.waitForFunction(() =>
-    [...document.images].every((image) => {
-      if (image.complete) return true;
-      const rect = image.getBoundingClientRect();
-      return rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0;
-    }),
-  );
+  await waitForVisibleImages(page);
   await page.waitForTimeout(900);
 }
 
