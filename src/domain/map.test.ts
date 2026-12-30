@@ -102,6 +102,7 @@ describe('toItemDetail', () => {
             Index: 1,
             DisplayTitle: 'Deutsch - AC3 5.1',
             Language: 'ger',
+            Channels: 6,
             IsDefault: true,
           },
           {
@@ -129,7 +130,8 @@ describe('toItemDetail', () => {
       expect.objectContaining({ index: 1, title: 'Deutsch - AC3 5.1', isDefault: true }),
     ]);
     expect(detail.subtitleTracks[0]).toMatchObject({ index: 2, isForced: true });
-    expect(detail.videoLabel).toBe('4K · HDR');
+    expect(detail.formats).toEqual(['4K', 'HDR10', '5.1']);
+    expect(detail.videoLabel).toBe('4K · HDR10');
     expect(detail.seriesStatus).toBe('continuing');
     expect(detail.localTrailerCount).toBe(1);
   });

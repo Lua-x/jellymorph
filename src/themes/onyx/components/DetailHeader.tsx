@@ -10,6 +10,7 @@ import { JellyImage } from '@/ui/JellyImage';
 import { formatClock } from '@/ui/time';
 import { ItemAdmin } from '../../default/components/admin/ItemAdmin';
 import { ExpandableText } from '../../default/components/Expandable';
+import { FormatLabels } from '../../default/components/FormatLabels';
 import { Icon } from '../../default/components/icons';
 import { episodeCode, ratingText, runtimeText, yearText } from '../../default/components/meta';
 import { OnyxButton } from './OnyxButton';
@@ -97,7 +98,7 @@ export function DetailHeader({
         {rating}
       </span>
     ),
-    videoQuality: item.videoLabel && <span className={styles.badge}>{item.videoLabel}</span>,
+    videoQuality: <FormatLabels formats={item.formats} className={styles.badge} />,
   };
   const buttons: Record<DetailActionId, ReactNode> = {
     play: mainActions ?? <PlayButtons item={item} />,

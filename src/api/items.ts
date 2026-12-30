@@ -90,24 +90,45 @@ export async function fetchFeatured(
     { ...candidates, limit: 1, enableImages: false, enableUserData: false },
     { signal },
   );
-  const pages = await Promise.all(
-    dailyPicks(list.TotalRecordCount ?? 0, count, day).map((startIndex) =>
-      library.getItems(
+  const titles = await Promise.all(
+    dailyPicks(list.TotalRecordCount ?? 0, count, day).map(async (startIndex) => {
+      const { data } = await library.getItems(
         {
           ...cardQuery,
           ...candidates,
-          fields: [...CARD_FIELDS, 'Taglines'],
+          fields: [...CARD_FIELDS, 'Taglines', 'MediaStreams'],
           startIndex,
           limit: 1,
         },
         { signal },
-      ),
-    ),
+      );
+      return Promise.all(
+        mapItems(api, data.Items).map(async (item) =>
+          item.kind === 'series'
+            ? { ...item, formats: await fetchSeriesFormats(api, item.id, signal) }
+            : item,
+        ),
+      );
+    }),
   );
-  return mapItems(
-    api,
-    pages.flatMap(({ data }) => data.Items ?? []),
-  );
+  return titles.flat();
+}
+
+/** A series has no file of its own: its first episode speaks for it. Only a label, never fails. */
+async function fetchSeriesFormats(
+  api: Api,
+  seriesId: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  try {
+    const { data } = await getShowApi(api).getEpisodes(
+      { seriesId, fields: ['MediaStreams'], isMissing: false, enableImages: false, limit: 1 },
+      { signal },
+    );
+    return mapItems(api, data.Items)[0]?.formats ?? [];
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchResume(api: Api, signal?: AbortSignal): Promise<MediaItem[]> {
@@ -130,6 +151,7 @@ export async function fetchNextUp(
   const { data } = await getShowApi(api).getNextUp(
     {
       ...cardQuery,
+      fields: options.seriesId ? [...CARD_FIELDS, 'MediaStreams'] : CARD_FIELDS,
       seriesId: options.seriesId,
       limit: options.limit ?? 20,
       enableResumable: options.includeResumable ?? false,
@@ -396,7 +418,7 @@ export async function fetchEpisodes(
   signal?: AbortSignal,
 ): Promise<MediaItem[]> {
   const { data } = await getShowApi(api).getEpisodes(
-    { ...cardQuery, seriesId, seasonId },
+    { ...cardQuery, fields: [...CARD_FIELDS, 'MediaStreams'], seriesId, seasonId },
     { signal },
   );
   return mapItems(api, data.Items);

@@ -742,6 +742,48 @@ export const collections: MockItem[] = COLLECTION_PLANS.map((plan, index) => {
 });
 
 /**
+ * Picture and sound of the 4K titles in HDR, as such files usually have them. Set after the
+ * generation, so no other demo data changes.
+ */
+const MASTERS: { rangeType: string; sound: Partial<MockStream> }[] = [
+  {
+    rangeType: 'DOVIWithHDR10',
+    sound: {
+      title: 'Deutsch - Dolby Digital Plus + Dolby Atmos - 5.1',
+      profile: 'Dolby Digital Plus + Dolby Atmos',
+    },
+  },
+  { rangeType: 'HDR10', sound: {} },
+  {
+    rangeType: 'DOVIWithELHDR10Plus',
+    sound: {
+      codec: 'truehd',
+      title: 'Deutsch - Dolby TrueHD + Dolby Atmos - 7.1',
+      profile: 'Dolby TrueHD + Dolby Atmos',
+      channels: 8,
+    },
+  },
+  {
+    rangeType: 'HDR10Plus',
+    sound: {
+      codec: 'dts',
+      title: 'Deutsch - DTS-HD MA + DTS:X - 7.1',
+      profile: 'DTS-HD MA + DTS:X',
+      channels: 8,
+    },
+  },
+];
+movies
+  .filter((movie) => movie.streams[0]?.rangeType === 'HDR10')
+  .forEach((movie, index) => {
+    const master = MASTERS[index % MASTERS.length];
+    const [video, sound] = movie.streams;
+    if (!master || !video || !sound) return;
+    video.rangeType = master.rangeType;
+    Object.assign(sound, master.sound);
+  });
+
+/**
  * One title with metadata the way real providers deliver it: a long description with HTML line
  * breaks and many sound and subtitle tracks, which the detail pages shorten. Set after the
  * generation, so no other demo data changes.

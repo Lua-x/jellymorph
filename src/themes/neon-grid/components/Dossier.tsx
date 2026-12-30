@@ -81,9 +81,6 @@ function useDetailFields(item: ItemDetail, facts: readonly FactId[]): DataField[
           value: item.genres.join(' · '),
         }
       : null,
-    item.videoLabel
-      ? { key: 'video', fact: 'videoQuality', label: tNeon('data.video'), value: item.videoLabel }
-      : null,
     item.seriesStatus
       ? {
           key: 'status',

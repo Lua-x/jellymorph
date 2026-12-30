@@ -9,6 +9,7 @@ import { AppLink } from '@/ui/AppLink';
 import { JellyImage } from '@/ui/JellyImage';
 import { formatClock } from '@/ui/time';
 import { ItemAdmin } from '../../default/components/admin/ItemAdmin';
+import { FormatLabels } from '../../default/components/FormatLabels';
 import { Icon } from '../../default/components/icons';
 import { episodeCode, ratingText, runtimeText, yearText } from '../../default/components/meta';
 import styles from './DetailHeader.module.css';
@@ -97,7 +98,7 @@ export function DetailHeader({
     officialRating: item.officialRating && (
       <span className={styles.badge}>{item.officialRating}</span>
     ),
-    videoQuality: item.videoLabel && <span className={styles.badge}>{item.videoLabel}</span>,
+    videoQuality: <FormatLabels formats={item.formats} className={styles.badge} />,
   };
   const buttons: Record<DetailActionId, ReactNode> = {
     play: mainActions ?? <PlayButtons item={item} />,

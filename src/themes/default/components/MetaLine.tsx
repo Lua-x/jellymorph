@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FactId } from '@/domain/layout';
 import type { MediaItem } from '@/domain/types';
+import { FormatLabels } from './FormatLabels';
 import { Icon } from './icons';
 import { episodeCode, ratingText, runtimeText, yearText } from './meta';
 import styles from './MetaLine.module.css';
@@ -16,16 +17,14 @@ const META_FACTS: readonly FactId[] = [
 ];
 
 /**
- * Year · runtime · age rating · community rating (· video quality) in one compact line. `facts`
+ * Year · runtime · age rating · community rating · formats in one compact line. `facts`
  * (phase 14) chooses which of them show and in which order; the episode code always leads.
  */
 export function MetaLine({
   item,
-  extra,
   facts = META_FACTS,
 }: {
   item: MediaItem;
-  extra?: string | null;
   facts?: readonly FactId[];
 }) {
   const { t, i18n } = useTranslation('content');
@@ -48,7 +47,9 @@ export function MetaLine({
         {rating}
       </span>
     ),
-    videoQuality: extra && <span className={styles.badge}>{extra}</span>,
+    videoQuality: item.formats.length > 0 && (
+      <FormatLabels formats={item.formats} className={styles.badge} />
+    ),
   };
   const shown = facts.filter((id) => Boolean(parts[id]));
   const code = item.kind === 'episode' ? episodeCode(t, item) : null;

@@ -70,7 +70,7 @@ function Slide({
       )}
       <ul className={styles.facts}>
         {item.officialRating && <li className={styles.rating}>{item.officialRating}</li>}
-        {facts.map((fact) => (
+        {[...facts, ...item.formats].map((fact) => (
           <li key={fact}>{fact}</li>
         ))}
       </ul>

@@ -219,7 +219,7 @@ export function DetailHeader({
           ) : (
             <h1 className={styles.title}>{item.name}</h1>
           )}
-          <MetaLine item={item} extra={item.videoLabel} facts={layout.facts} />
+          <MetaLine item={item} facts={layout.facts} />
           {show('genres') && item.genres.length > 0 && (
             <p className={styles.genres}>{item.genres.join(' · ')}</p>
           )}

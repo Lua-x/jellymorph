@@ -167,6 +167,11 @@ export interface MediaItem {
   episode: EpisodeInfo | null;
   /** Seasons of a series, items of a collection. */
   childCount: number | null;
+  /**
+   * What the file offers, e.g. ["4K", "Dolby Vision", "Dolby Atmos"] (domain/formats.ts). Filled
+   * on detail pages and for the featured titles; empty on cards, whose lists leave it out.
+   */
+  formats: string[];
 }
 
 export type PersonRole = 'actor' | 'director' | 'writer' | 'producer' | 'other';
@@ -198,7 +203,7 @@ export interface ItemDetail extends MediaItem {
   studios: string[];
   audioTracks: MediaTrack[];
   subtitleTracks: MediaTrack[];
-  /** Short technical summary, e.g. "4K · HDR10". */
+  /** The picture part of `formats` as one text, e.g. "4K · HDR10" (for plugin themes). */
   videoLabel: string | null;
   localTrailerCount: number;
   seriesStatus: 'continuing' | 'ended' | null;

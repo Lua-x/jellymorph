@@ -87,6 +87,15 @@ export function mediaStreamsDto(item: MockItem, delivery?: { burnIn: number | nu
       Profile: stream.profile,
       Level: stream.level,
       Channels: stream.channels,
+      // As Jellyfin derives it from the profile (MediaStream.AudioSpatialFormat).
+      AudioSpatialFormat:
+        stream.type !== 'Audio'
+          ? undefined
+          : stream.profile?.includes('Dolby Atmos')
+            ? 'DolbyAtmos'
+            : stream.profile?.includes('DTS:X')
+              ? 'DTSX'
+              : 'None',
       BitRate: stream.bitrate,
       VideoRangeType: stream.type === 'Video' ? (stream.rangeType ?? 'SDR') : undefined,
       ...(subtitle && delivery

@@ -17,6 +17,7 @@ import type {
   Season,
   UserItemData,
 } from './types';
+import { pictureFormats, soundFormats } from './formats';
 import { plainText } from './text';
 
 export type ImageType = 'Primary' | 'Backdrop' | 'Thumb' | 'Logo' | 'Banner';
@@ -87,6 +88,11 @@ function userData(dto: BaseItemDto): UserItemData {
   };
 }
 
+/** The streams of the version that plays by default (only with the field MediaStreams). */
+function streamsOf(dto: BaseItemDto): MediaStream[] {
+  return dto.MediaStreams ?? dto.MediaSources?.[0]?.MediaStreams ?? [];
+}
+
 export function toMediaItem(dto: BaseItemDto, urls: ImageUrlFactory): MediaItem {
   const id = dto.Id ?? '';
   const kind = itemKind(dto.Type);
@@ -145,6 +151,7 @@ export function toMediaItem(dto: BaseItemDto, urls: ImageUrlFactory): MediaItem 
           }
         : null,
     childCount: dto.ChildCount ?? null,
+    formats: [...pictureFormats(streamsOf(dto)), ...soundFormats(streamsOf(dto))],
   };
 }
 
@@ -187,19 +194,9 @@ function toTrack(stream: MediaStream): MediaTrack {
   };
 }
 
-function videoLabel(streams: MediaStream[]): string | null {
-  const video = streams.find((stream) => stream.Type === 'Video');
-  if (!video) return null;
-  const width = video.Width ?? 0;
-  const resolution = width >= 3800 ? '4K' : width >= 1900 ? '1080p' : width >= 1260 ? '720p' : null;
-  const range = video.VideoRangeType && video.VideoRangeType !== 'SDR' ? 'HDR' : null;
-  const parts = [resolution, range].filter((part): part is string => part !== null);
-  return parts.length > 0 ? parts.join(' · ') : null;
-}
-
 export function toItemDetail(dto: BaseItemDto, urls: ImageUrlFactory): ItemDetail {
   const base = toMediaItem(dto, urls);
-  const streams = dto.MediaStreams ?? dto.MediaSources?.[0]?.MediaStreams ?? [];
+  const streams = streamsOf(dto);
   const backdrops = (dto.BackdropImageTags ?? [])
     .map((tag, index) => image(urls, dto, dto.Id, 'Backdrop', tag, WIDESCREEN, index))
     .filter((ref): ref is ImageRef => ref !== null);
@@ -213,7 +210,7 @@ export function toItemDetail(dto: BaseItemDto, urls: ImageUrlFactory): ItemDetai
     studios: (dto.Studios ?? []).map((studio) => studio.Name ?? '').filter(Boolean),
     audioTracks: streams.filter((stream) => stream.Type === 'Audio').map(toTrack),
     subtitleTracks: streams.filter((stream) => stream.Type === 'Subtitle').map(toTrack),
-    videoLabel: videoLabel(streams),
+    videoLabel: pictureFormats(streams).join(' · ') || null,
     localTrailerCount: dto.LocalTrailerCount ?? 0,
     seriesStatus:
       dto.Status === 'Continuing' ? 'continuing' : dto.Status === 'Ended' ? 'ended' : null,

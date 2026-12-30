@@ -7,6 +7,7 @@ import { useTrailerPreview } from '@/player/useTrailerPreview';
 import { AppLink } from '@/ui/AppLink';
 import { JellyImage } from '@/ui/JellyImage';
 import type { HeroProps } from '../../contract';
+import { FormatLabels } from '../../default/components/FormatLabels';
 import { Icon } from '../../default/components/icons';
 import { runtimeText, yearText } from '../../default/components/meta';
 import styles from './Hero.module.css';
@@ -46,6 +47,7 @@ function BannerText({ item, current }: { item: MediaItem; current: boolean }) {
       <span className={styles.facts}>
         {item.officialRating && <span className={styles.badge}>{item.officialRating}</span>}
         {facts.join(' · ')}
+        <FormatLabels formats={item.formats} className={styles.badge} />
       </span>
       {item.overview && <span className={styles.overview}>{item.overview}</span>}
     </span>

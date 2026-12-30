@@ -21,11 +21,14 @@ function SeriesView({ series, presentation }: { series: ItemDetail; presentation
   const similar = useSimilarItems(series.id);
   const onClose = useClose();
   const layout = useDetailLayout(useThemeOptions().layout);
+  // A series has no file of its own: the episode "Play" starts speaks for it.
+  const next = model.nextUp.status === 'success' ? model.nextUp.data : null;
+  const first = model.episodes.status === 'success' ? model.episodes.data[0] : null;
   return (
     <ThemeSlot
       name="SeriesPage"
       props={{
-        series,
+        series: { ...series, formats: (next ?? first)?.formats ?? [] },
         ...model,
         onSelectSeason: (seasonId) => {
           // Keeps the history state: details shown as an overlay stay one.

@@ -27,7 +27,8 @@ export function arrangeFields(
 }
 
 /**
- * The standard HUD fields of an item: episode, year, runtime or seasons, age rating, score.
+ * The standard HUD fields of an item: episode, year, runtime or seasons, age rating, score and
+ * what the file offers.
  * `facts` arranges them on detail pages.
  */
 export function useItemFields(item: MediaItem, facts?: readonly FactId[]): DataField[] {
@@ -63,6 +64,12 @@ export function useItemFields(item: MediaItem, facts?: readonly FactId[]): DataF
       fact: 'communityRating',
       label: tNeon('data.score'),
       value: score ? `★ ${score}` : '',
+    },
+    {
+      key: 'formats',
+      fact: 'videoQuality',
+      label: tNeon('data.formats'),
+      value: item.formats.join(' / '),
     },
   ];
   return arrangeFields(
