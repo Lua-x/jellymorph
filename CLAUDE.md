@@ -650,6 +650,7 @@ Claude Code records important architecture decisions and deviations here, with r
   - **An episode left through the offer of the next one** is reported with its end as the position, because Jellyfin only counts it as watched from 90 % on.
   - **`firstSeason`** (`api/items.ts`) decides everywhere where a series begins; Jellyfin lists the specials first.
   - **Calls that wait for providers, uploads or slow disks** have no time limit (`PATIENT` in `api/admin.ts`, subtitles in `player/subtitles.ts`).
+  - **On GitHub the same day** as `v1.11.2`, on the user's yes. This time `main` went first and Claude set the tag once its run was green, because the container test only runs there.
 - **2026-10-07 – MSW 3 through the Vite plugin `msw/vite` in `worker-only` mode.** It serves `mockServiceWorker.js` in the dev server and puts it into `dist/` on build. The file is therefore not in the repo and always matches the installed MSW version. It is started through the stable `setupWorker` API, not the experimental `virtual:msw`.
 
 - **2026-10-07 – SDK 1.0.0 despite the minimum version 10.10.** `@jellyfin/sdk` 1.0.0 is generated against the OpenAPI of Jellyfin 12.0 (classes renamed, e.g. `ItemsApi` → `LibraryApi`, `PlaystateApi` → `SessionApi`). A comparison of all endpoint paths with SDK 0.11.0 (= Jellyfin 10.10) shows: every path the client needs exists unchanged in 10.10. The SDK's `MINIMUM_VERSION` is still 10.10.0. Details: docs/architecture.md §1.2.
