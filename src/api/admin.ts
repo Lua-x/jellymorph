@@ -17,6 +17,7 @@ import type {
   RemoteImageList,
   RemoteSubtitle,
 } from '@/domain/types';
+import { fileAsBase64 } from '@/lib/files';
 import { itemImageUrl } from './urls';
 
 /**
@@ -268,20 +269,6 @@ export async function downloadRemoteImage(
   imageUrl: string,
 ) {
   await getRemoteImageApi(api).downloadRemoteImage({ itemId, type: type, imageUrl });
-}
-
-function fileAsBase64(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      resolve(result.slice(result.indexOf(',') + 1));
-    };
-    reader.onerror = () => {
-      reject(reader.error ?? new Error('Could not read the file'));
-    };
-    reader.readAsDataURL(file);
-  });
 }
 
 /**

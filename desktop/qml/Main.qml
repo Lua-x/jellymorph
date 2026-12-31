@@ -1,5 +1,6 @@
 import QtCore
 import QtQuick
+import QtQuick.Dialogs
 import QtWebChannel
 import QtWebEngine
 import Jellymorph
@@ -102,6 +103,35 @@ Window {
         }
     }
 
+    // For file fields that take several files: Qt WebEngine asks for them, but its own dialog only
+    // lets one be chosen (seen with 6.10.3). Everything else stays with that dialog.
+    FileDialog {
+        id: fileDialog
+
+        property var request: null
+
+        // The page wants paths, the dialog has URLs: file:///C:/x, file://server/share/x, file:///x.
+        function localPath(url) {
+            const path = decodeURIComponent(url.toString()).slice("file://".length)
+            if (Qt.platform.os !== "windows")
+                return path
+            return path.startsWith("/") ? path.slice(1) : "//" + path
+        }
+
+        function ask(fileRequest) {
+            const types = fileRequest.acceptedMimeTypes
+            const endings = types.length > 0 && types.every(type => type.startsWith("."))
+            request = fileRequest
+            // Qt WebEngine's own wording and translation.
+            nameFilters = endings ? [qsTranslate("FilePickerController", "Accepted types (%1)").arg(types.map(type => "*" + type).join(" "))] : []
+            open()
+        }
+
+        fileMode: FileDialog.OpenFiles
+        onAccepted: request.dialogAccept(selectedFiles.map(localPath))
+        onRejected: request.dialogReject()
+    }
+
     // mpv for the app's player (docs/desktop.md §2): the picture lies below the web view.
     MpvPlayer {
         id: player
@@ -146,6 +176,12 @@ Window {
         onContextMenuRequested: request => {
             if (!request.isContentEditable && request.selectedText === "")
                 request.accepted = true
+        }
+        onFileDialogRequested: request => {
+            if (request.mode !== FileDialogRequest.FileModeOpenMultiple)
+                return
+            request.accepted = true
+            fileDialog.ask(request)
         }
         // Links that leave the app (server administration, websites) open in the browser.
         onNewWindowRequested: request => window.openExternally(request.requestedUrl)

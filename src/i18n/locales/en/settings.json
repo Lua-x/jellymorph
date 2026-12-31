@@ -5,7 +5,8 @@
     "playback": "Playback",
     "general": "Language and controls",
     "account": "Account",
-    "layout": "Arrangement"
+    "layout": "Arrangement",
+    "formatLogos": "Format logos"
   },
   "theme": {
     "label": "Theme",
@@ -133,10 +134,10 @@
     "save": "Save for everybody",
     "discard": "Discard",
     "saving": "Saving … {{done}} of {{total}} users",
-    "saved_one": "Default saved for {{count}} user.",
-    "saved_other": "Default saved for {{count}} users.",
-    "partly": "Default saved for {{written}} of {{total}} users; {{failed}} failed. It will be tried again the next time an administrator opens Jellymorph.",
-    "failed": "The default could not be saved. Check the connection to the server.",
+    "saved_one": "Saved for {{count}} user.",
+    "saved_other": "Saved for {{count}} users.",
+    "partly": "Saved for {{written}} of {{total}} users; {{failed}} failed. It will be tried again the next time an administrator opens Jellymorph.",
+    "failed": "This could not be saved. Check the connection to the server.",
     "entries": {
       "hero": "Large title picture",
       "libraries": "Libraries"
@@ -162,5 +163,11 @@
       "subtitles": "Subtitles",
       "studios": "Studios"
     }
+  },
+  "formatLogos": {
+    "intro": "Instead of text such as “Dolby Vision” or “Dolby Atmos”, Jellymorph can show logos, for every user and in every theme. Choose SVG, PNG or WebP files with a transparent background, named after the format, for example dolby-vision.svg.",
+    "choose": "Choose logos",
+    "remove": "Remove the logo for {{format}}",
+    "rejected": "Not used: {{files}}. A file has to be named after a format ({{formats}}) and may be 64 KB at most."
   }
 }

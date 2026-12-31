@@ -27,6 +27,62 @@ const RANGES: Partial<Record<VideoRangeType, readonly string[]>> = {
   DOVIWithELHDR10Plus: ['Dolby Vision', 'HDR10+'],
 };
 
+/** Every label there can be, in the order the settings list them. */
+export const FORMATS: readonly string[] = [
+  ...RESOLUTIONS.map(([label]) => label),
+  ...new Set(Object.values(RANGES).flat()),
+  'HDR',
+  'Dolby Atmos',
+  'DTS:X',
+  '7.1',
+  '6.1',
+  '5.1',
+];
+
+/** The administrator's picture for a label. */
+export interface FormatLogo {
+  /** The whole file as a data URL. */
+  src: string;
+  /** Width divided by height. */
+  ratio: number;
+}
+
+/** Logos by label; labels without one stay text. */
+export type FormatLogos = Readonly<Record<string, FormatLogo | undefined>>;
+
+const nameKey = (name: string) =>
+  name
+    .toLowerCase()
+    .replaceAll('+', 'plus')
+    .replace(/[^a-z0-9]/g, '');
+
+/** The label a file is meant for, by its name: "dolby-vision.svg", "HDR10+.png". */
+export function formatOfFile(fileName: string): string | null {
+  const key = nameKey(fileName.replace(/\.[^.]*$/, ''));
+  return FORMATS.find((format) => nameKey(format) === key) ?? null;
+}
+
+const LOGO_SOURCE = /^data:image\/(svg\+xml|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+/** From the JSON text kept in DisplayPreferences; whatever is no logo is left out. */
+export function logosFromJson(text: string | null | undefined): FormatLogos {
+  const logos: Record<string, FormatLogo> = {};
+  let stored: unknown = null;
+  try {
+    stored = JSON.parse(text ?? 'null');
+  } catch {
+    // Broken text counts as "nothing set", like the arrangement.
+  }
+  if (typeof stored !== 'object' || stored === null) return logos;
+  for (const format of FORMATS) {
+    const logo = (stored as Record<string, Partial<FormatLogo> | null | undefined>)[format];
+    if (typeof logo?.src !== 'string' || !LOGO_SOURCE.test(logo.src)) continue;
+    if (typeof logo.ratio !== 'number' || !(logo.ratio > 0)) continue;
+    logos[format] = { src: logo.src, ratio: logo.ratio };
+  }
+  return logos;
+}
+
 /** Resolution and dynamic range. */
 export function pictureFormats(streams: readonly MediaStream[]): string[] {
   const video = streams.find((stream) => stream.Type === 'Video');

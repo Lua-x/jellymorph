@@ -5,6 +5,7 @@ import { useActiveTheme } from '../../context';
 import type { SettingsPageProps } from '../../contract';
 import { ThemePreview } from '../../ThemePreview';
 import { Button } from './Button';
+import { FormatLogosEditor } from './FormatLogosEditor';
 import { Icon } from './icons';
 import { LayoutEditor } from './LayoutEditor';
 import styles from './SettingsPage.module.css';
@@ -382,6 +383,13 @@ export function SettingsPage({ settings }: SettingsPageProps) {
         )}
         <LayoutEditor layout={settings.layout} />
       </Section>
+
+      {settings.formatLogos && (
+        <Section title={t('sections.formatLogos')}>
+          <p className={styles.intro}>{t('formatLogos.intro')}</p>
+          <FormatLogosEditor model={settings.formatLogos} />
+        </Section>
+      )}
 
       <Section title={t('sections.playback')}>
         {playback.status === 'error' && (

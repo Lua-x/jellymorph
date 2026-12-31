@@ -164,7 +164,7 @@ On start, the container writes `config.js` (`window.__APP_CONFIG__`). The app re
 
 - Movie: backdrop, logo, metadata (year, runtime, rating, community rating, genres), overview, cast, available audio/subtitle tracks, play/resume/from the start, local trailer, favorite, mark as played, similar titles
 - Series: season selection, episode list with progress, next episode highlighted
-- Format labels (added 2026-12-30): what the file really offers in picture and sound (4K, Dolby Vision, HDR10+, Dolby Atmos, DTS:X, 5.1 …), as plain text without the formats' logos; on the title stage too
+- Format labels (added 2026-12-30): what the file really offers in picture and sound (4K, Dolby Vision, HDR10+, Dolby Atmos, DTS:X, 5.1 …), as plain text; on the title stage too. The formats' logos are never part of the project, but administrators can choose files of their own that take the place of the text for everybody (since 2026-12-31)
 
 ### Search
 
@@ -375,6 +375,7 @@ From here on: phase n → next minor version (1.x.0), bug fixes as a patch (1.x.
 - [x] Phase 19 – Desktop apps for Windows, macOS and Linux: the web app in a Qt shell, playback through mpv, installers for all three systems → v1.7.0. Plan in docs/desktop.md _(plan approved 2026-12-10, done 2026-12-12: 19.1 shell, 19.2 mpv playback, 19.3 installers, 19.4 polish; the Windows app tried locally, the macOS and Linux apps are first built in the release run; published with 1.8.0)_
 - [x] Phase 20 – Picker wheel (§5): a page that draws a random title from the chosen libraries, in every theme → v1.8.0 _(user request and done 2026-12-23; the user asked for the release on GitHub the same day)_
 - [x] Phase 21 – Compact look and format labels (§5): sizes in every theme, Glass more restrained, labels such as Dolby Vision and Dolby Atmos on the title stage and the detail pages → v1.9.0 _(user request and done 2026-12-30)_
+- [x] Phase 22 – Logos for the format labels (§5): administrators choose files of their own, which take the place of the text for everybody and in every theme → v1.10.0 _(user request and done 2026-12-31)_
 
 Apps for every platform are planned since 2026-12-10 (user decision), starting with the desktop; this replaces the decision of 2026-10-14. Not planned: SSO.
 
@@ -616,6 +617,14 @@ Claude Code records important architecture decisions and deviations here, with r
   - **Names, not logos** (§2): the labels are plain text; the README says that the names are trademarks of their owners.
   - **Contract:** `MediaItem.formats` is new, `ItemDetail.videoLabel` stays for plugin themes.
   - **Found while checking:** Chromium drops a whole `background` whose `radial-gradient` size mixes % and lengths in `max()`; `max-height` on an element with `aspect-ratio` also shrinks its automatic width (Constellation's banner, now `width: 100%`). 4:3 pictures in 1080p were labelled 720p, because only the width counted.
+- **2026-12-31 – Phase 22, logos for the format labels** (user request: the labels as signs, not only as text, and a folder with the logos as vector files):
+  - **The project still ships none** (§2): the logos are trademarks and the repository is public. The user's files lie in a folder outside of it, and administrators choose them in the settings. That way they reach the browser version and the desktop apps alike, without a folder on the server.
+  - **Stored with the default for everybody** (`jellymorph-defaults`, key `jellymorph.formatLogos`, the same version stamp): data URLs with their proportions, at most 64 KB per file, because every user loads all of them at the start. Jellyfin has no length limit there (checked in its source). `changeLayoutDefaults` reads the current copy before it writes, so arrangement and logos never overwrite each other.
+  - **Matched by file name** (`formatOfFile`): several files at once, no assigning by hand; whatever does not fit is named with the reason.
+  - **Drawn as a mask in the color of the text around it:** one black file works in nine themes and in light and dark. A logo keeps the class of the theme's label box for its color and loses the box; wide word marks get lower than compact signs (`min(1.25rem, 6.5rem / ratio)`). Moon keeps its black tags around them, as for every fact.
+  - **Found in the Windows app:** Qt WebEngine's file dialog lets only one file be chosen even where the page takes several, so the shell answers that request itself (docs/desktop.md §13).
+  - **Tests:** `e2e/format-logos.spec.ts` (desktop and mobile, with made-up shapes: several files, unknown and broken ones, another user sees them, no section for non-admins, the arrangement stays, removing brings the text back, Neon Grid and Moon, axe), unit tests for the file names and for what counts as a stored logo.
+  - **Checked on the real library** with every write caught before it left the app: five logos through the real file dialog, "The Batman" with Dolby Vision and Dolby Atmos, "Jurassic World" with HDR10 and DTS:X; nothing was stored on the server.
 - **2026-10-07 – MSW 3 through the Vite plugin `msw/vite` in `worker-only` mode.** It serves `mockServiceWorker.js` in the dev server and puts it into `dist/` on build. The file is therefore not in the repo and always matches the installed MSW version. It is started through the stable `setupWorker` API, not the experimental `virtual:msw`.
 
 - **2026-10-07 – SDK 1.0.0 despite the minimum version 10.10.** `@jellyfin/sdk` 1.0.0 is generated against the OpenAPI of Jellyfin 12.0 (classes renamed, e.g. `ItemsApi` → `LibraryApi`, `PlaystateApi` → `SessionApi`). A comparison of all endpoint paths with SDK 0.11.0 (= Jellyfin 10.10) shows: every path the client needs exists unchanged in 10.10. The SDK's `MINIMUM_VERSION` is still 10.10.0. Details: docs/architecture.md §1.2.

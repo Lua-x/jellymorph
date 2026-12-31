@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '@/config/context';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useFormatLogosEditor } from '@/hooks/useFormatLogos';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useLayoutEditor } from '@/hooks/useLayoutEditor';
 import { useNavModel } from '@/hooks/useNavModel';
@@ -36,6 +37,7 @@ export function SettingsRoute() {
   const nav = useNavModel();
   const { server } = useActiveSession();
   const layout = useLayoutEditor(useThemeOptions().layout);
+  const formatLogos = useFormatLogosEditor();
 
   const update = useUserSettings.getState().update;
   const deviceSettings = useDeviceSettings.getState();
@@ -97,6 +99,7 @@ export function SettingsRoute() {
     setPlayback: playback.update,
     audioLanguages,
     layout,
+    formatLogos,
     sync,
     retrySync: retrySettingsSave,
     account: {

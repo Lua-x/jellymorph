@@ -1,0 +1,24 @@
+/* Twice, so it wins over the theme's box whatever the order of the style sheets. */
+.unboxed.unboxed {
+  padding: 0;
+  border: 0;
+}
+
+/* Wide word marks come out lower and compact signs higher, so both look equally large. */
+.logo {
+  display: inline-block;
+  height: min(1.25rem, 6.5rem / var(--format-ratio));
+  aspect-ratio: var(--format-ratio);
+  background: currentcolor;
+  vertical-align: middle;
+  -webkit-mask: var(--format-logo) center / contain no-repeat;
+  mask: var(--format-logo) center / contain no-repeat;
+}
+
+/* High contrast mode would paint the shape in the color of the page. */
+@media (forced-colors: active) {
+  .logo {
+    background: canvastext;
+    forced-color-adjust: none;
+  }
+}

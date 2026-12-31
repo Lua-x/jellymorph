@@ -2,6 +2,14 @@
 
 All notable changes to Jellymorph. Versions follow [Semantic Versioning](https://semver.org/). The release notes on GitHub are also generated automatically from the commits.
 
+## 1.10.0 – 2026-12-31
+
+Logos instead of text for the format labels, with files of your own.
+
+### New
+
+- **Format logos:** administrators can choose logos for labels such as Dolby Vision, Dolby Atmos, HDR10 or DTS:X in _Settings → Format logos_, several files at once. They show in place of the text for every user, in every theme and in the color of the text around them. Jellymorph brings none along, because they are trademarks; labels without a logo stay text.
+
 ## 1.9.0 – 2026-12-30
 
 A more compact, calmer look, and labels for what a file offers.

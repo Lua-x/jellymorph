@@ -5,7 +5,8 @@
     "playback": "Wiedergabe",
     "general": "Sprache und Bedienung",
     "account": "Konto",
-    "layout": "Anordnung"
+    "layout": "Anordnung",
+    "formatLogos": "Format-Logos"
   },
   "theme": {
     "label": "Theme",
@@ -133,10 +134,10 @@
     "save": "Für alle speichern",
     "discard": "Verwerfen",
     "saving": "Wird gespeichert … {{done}} von {{total}} Benutzern",
-    "saved_one": "Vorgabe für {{count}} Benutzer gespeichert.",
-    "saved_other": "Vorgabe für {{count}} Benutzer gespeichert.",
-    "partly": "Vorgabe für {{written}} von {{total}} Benutzern gespeichert; bei {{failed}} hat es nicht geklappt. Beim nächsten Öffnen wird es erneut versucht.",
-    "failed": "Die Vorgabe konnte nicht gespeichert werden. Prüfe die Verbindung zum Server.",
+    "saved_one": "Für {{count}} Benutzer gespeichert.",
+    "saved_other": "Für {{count}} Benutzer gespeichert.",
+    "partly": "Für {{written}} von {{total}} Benutzern gespeichert; bei {{failed}} hat es nicht geklappt. Beim nächsten Öffnen wird es erneut versucht.",
+    "failed": "Das konnte nicht gespeichert werden. Prüfe die Verbindung zum Server.",
     "entries": {
       "hero": "Großes Titelbild",
       "libraries": "Bibliotheken"
@@ -162,5 +163,11 @@
       "subtitles": "Untertitel",
       "studios": "Studios"
     }
+  },
+  "formatLogos": {
+    "intro": "Statt Text wie „Dolby Vision“ oder „Dolby Atmos“ kann Jellymorph Logos zeigen, bei allen Benutzern und in jedem Theme. Wähle SVG-, PNG- oder WebP-Dateien mit durchsichtigem Hintergrund, die wie das Format heißen, zum Beispiel dolby-vision.svg.",
+    "choose": "Logos auswählen",
+    "remove": "Logo für {{format}} entfernen",
+    "rejected": "Nicht übernommen: {{files}}. Eine Datei muss wie ein Format heißen ({{formats}}) und darf höchstens 64 KB groß sein."
   }
 }

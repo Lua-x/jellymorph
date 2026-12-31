@@ -198,7 +198,7 @@ test('the default for everybody applies until a user arranges the list', async (
   await hide(home, 'Genres');
   await expect(page.getByText('Die Vorgabe hat ungespeicherte Änderungen.')).toBeVisible();
   await page.getByRole('button', { name: 'Für alle speichern' }).click();
-  await expect(page.getByText('Vorgabe für 4 Benutzer gespeichert.')).toBeVisible();
+  await expect(page.getByText('Für 4 Benutzer gespeichert.')).toBeVisible();
   // Alex's own view follows the default too.
   expect(await homeOrder(page)).not.toContain('Genres');
 

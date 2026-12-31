@@ -112,7 +112,7 @@ The pictures show the demo mode with made-up titles and generated artwork.
 - **Home page:** continue watching, next up, new per library, favorites, collections and genres, in the order of your Jellyfin libraries; Onyx adds the best rated titles and the upcoming episodes.
 - **Libraries:** a fast grid even with thousands of titles, sorting, filters (genre, year, watched, favorites) and an A–Z jump bar.
 - **Details and series:** cast, audio and subtitle tracks, trailers, seasons, episodes with progress, the next episode highlighted. Live search, grouped by type.
-- **Format labels:** the title stage and the detail pages say what the file really offers: 4K, Dolby Vision, HDR10+, HDR10, Dolby Atmos, DTS:X, 7.1 or 5.1.
+- **Format labels:** the title stage and the detail pages say what the file really offers: 4K, Dolby Vision, HDR10+, HDR10, Dolby Atmos, DTS:X, 7.1 or 5.1. As text, or with logos that an administrator chooses (see below).
 - **Picker wheel:** for evenings when nobody can decide. Choose the libraries that take part, spin, and play the title the wheel stops at. Every spin draws from all of their titles, or only from those you have not watched yet.
 - **Player:** plays directly where the browser can, otherwise through HLS transcoding. Audio and subtitle choice (picture subtitles are burned in), quality, speed, full screen, picture-in-picture, preview thumbnails on the timeline, "Skip intro", next episode with countdown. Progress goes back to Jellyfin, so "Continue watching" is right on every device.
 - **Administration (for administrators):** an "Edit" menu on every detail page: identify, edit metadata, choose, upload or delete pictures, search, upload or delete subtitles, refresh metadata, delete the item. Plus "Scan library" and a link to Jellyfin's dashboard in the profile menu (you sign in there once with your Jellyfin account). Other users see none of this.
@@ -252,6 +252,10 @@ Everything works with mouse, touch, keyboard or remote control: the arrow keys m
 In _Settings → Arrangement_ you choose which areas the home page shows (title picture, libraries, continue watching, "New in …" per library, favorites, collections, genres), which entries the navigation has and which buttons and details the detail pages show, each in your order. Drag an entry by its handle into place or use the arrows (keyboard, remote control); the eye hides it. The arrangement applies on all your devices and in every theme. Whatever you leave alone follows the theme.
 
 Administrators can switch to _Everybody (default)_. The default applies to everybody who has not arranged a list themselves. When saved, Jellymorph copies it into the Jellyfin settings of every user; users added later receive it as soon as an administrator opens Jellymorph.
+
+### Logos for the format labels
+
+Jellymorph brings no logos along, because they are trademarks. If you have the files, administrators can choose them in _Settings → Format logos_: SVG, PNG or WebP with a transparent background, 64 KB at most, named after the label, for example `dolby-vision.svg`, `dolby-atmos.svg`, `hdr10plus.svg` or `dts-x.svg`. They then take the place of the text for every user and in every theme, in the color of the text around them, so only their shape counts. Labels without a logo stay text.
 
 ### Own colors, fonts and CSS
 

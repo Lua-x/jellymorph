@@ -1,6 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
-import { distributeLayoutDefaults, fetchLayoutDefaults } from '@/api/layout-defaults';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import {
+  changeLayoutDefaults,
+  distributeLayoutDefaults,
+  fetchLayoutDefaults,
+  type LayoutDefaults as StoredDefaults,
+} from '@/api/layout-defaults';
 import {
   effectiveLayout,
   visibleIds,
@@ -11,6 +16,7 @@ import {
 } from '@/domain/layout';
 import type { QueryResult } from '@/domain/types';
 import { readString, writeString } from '@/lib/storage';
+import type { LayoutDistribution } from '@/settings/model';
 import { useUserSettings } from '@/settings/user-settings';
 import { queryKeys } from './query-keys';
 import { toQueryResult } from './query-result';
@@ -22,11 +28,11 @@ import { useActiveSession } from './useSession';
  * for everybody, else the theme's own order. See domain/layout.ts.
  */
 
-export const layoutDefaultsKey = (key: { serverId: string; userId: string }) =>
+const layoutDefaultsKey = (key: { serverId: string; userId: string }) =>
   [...queryKeys.user(key), 'layoutDefaults'] as const;
 
-/** The administrator's default arrangement, as copied to this user. */
-export function useLayoutDefaults(): QueryResult<{ layout: Layout; version: string | null }> {
+/** What an administrator set for everybody, as copied to this user. */
+export function useLayoutDefaults(): QueryResult<StoredDefaults> {
   const { api, key } = useActiveSession();
   return toQueryResult(
     useQuery({
@@ -66,6 +72,39 @@ export function useDetailLayout(defaults: LayoutDefaults): DetailLayout {
   };
 }
 
+const IDLE: LayoutDistribution = { state: 'idle', written: 0, failed: 0, total: 0 };
+
+/** Saves changes to the default for everybody and reports how far the copies have got. */
+export function useChangeDefaults() {
+  const { api, key } = useActiveSession();
+  const client = useQueryClient();
+  const [distribution, setDistribution] = useState(IDLE);
+  return {
+    distribution,
+    clear: () => {
+      setDistribution(IDLE);
+    },
+    /** Resolves with false when nothing was saved. */
+    save: async (
+      change: (current: StoredDefaults) => Partial<StoredDefaults>,
+    ): Promise<boolean> => {
+      setDistribution({ ...IDLE, state: 'saving' });
+      try {
+        const result = await changeLayoutDefaults(api, key.userId, change, (progress) => {
+          setDistribution({ state: 'saving', ...progress });
+        });
+        await client.invalidateQueries({ queryKey: layoutDefaultsKey(key) });
+        setDistribution({ state: result.failed > 0 ? 'error' : 'saved', ...result });
+        return true;
+      } catch (error) {
+        console.warn('The default for everybody could not be saved', error);
+        setDistribution({ ...IDLE, state: 'error' });
+        return false;
+      }
+    },
+  };
+}
+
 const UPKEEP_FLAG = 'jellymorph.layoutDefaultsChecked';
 
 /**
@@ -77,19 +116,16 @@ export function useLayoutDefaultsUpkeep(): void {
   const { api, key } = useActiveSession();
   const isAdmin = useIsAdmin();
   const defaults = useLayoutDefaults();
-  const version = defaults.status === 'success' ? defaults.data.version : null;
-  const layout = defaults.status === 'success' ? defaults.data.layout : null;
+  const current = defaults.status === 'success' ? defaults.data : null;
   const serverId = key.serverId;
 
   useEffect(() => {
-    if (!isAdmin || !version || !layout) return;
+    if (!isAdmin || !current?.version) return;
     const flag = `${UPKEEP_FLAG}.${serverId}`;
-    if (readString('session', flag) === version) return;
-    writeString('session', flag, version);
-    distributeLayoutDefaults(api, { layout, version }, { onlyOutdated: true }).catch(
-      (error: unknown) => {
-        console.warn('The default arrangement could not be checked for all users', error);
-      },
-    );
-  }, [api, isAdmin, layout, serverId, version]);
+    if (readString('session', flag) === current.version) return;
+    writeString('session', flag, current.version);
+    distributeLayoutDefaults(api, current, { onlyOutdated: true }).catch((error: unknown) => {
+      console.warn('The default for everybody could not be checked for all users', error);
+    });
+  }, [api, current, isAdmin, serverId]);
 }

@@ -1,7 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { distributeLayoutDefaults } from '@/api/layout-defaults';
 import {
   arrange,
   canHide,
@@ -13,21 +11,13 @@ import {
   type LayoutDefaults,
   type LayoutListId,
 } from '@/domain/layout';
-import type {
-  LayoutDistribution,
-  LayoutEditorList,
-  LayoutEditorModel,
-  LayoutScope,
-} from '@/settings/model';
+import type { LayoutEditorList, LayoutEditorModel, LayoutScope } from '@/settings/model';
 import { useUserSettings } from '@/settings/user-settings';
 import { useIsAdmin } from './useAdminAccess';
 import { homeAreaIds, latestLibrariesOf } from './useHome';
-import { layoutDefaultsKey, useLayoutDefaults, useOwnLayout } from './useLayout';
+import { useChangeDefaults, useLayoutDefaults, useOwnLayout } from './useLayout';
 import { useNavEntries } from './useNavModel';
-import { useActiveSession } from './useSession';
 import { useCurrentUser, useLibraries } from './useUser';
-
-const IDLE: LayoutDistribution = { state: 'idle', written: 0, failed: 0, total: 0 };
 
 function withList(layout: Layout, list: LayoutListId, value: Layout[LayoutListId] | null): Layout {
   const next: Layout = {};
@@ -45,8 +35,6 @@ function withList(layout: Layout, list: LayoutListId, value: Layout[LayoutListId
  */
 export function useLayoutEditor(themeDefaults: LayoutDefaults): LayoutEditorModel {
   const { t } = useTranslation(['settings', 'content']);
-  const { api, key } = useActiveSession();
-  const client = useQueryClient();
   const isAdmin = useIsAdmin();
   const own = useOwnLayout();
   const defaults = useLayoutDefaults();
@@ -55,7 +43,7 @@ export function useLayoutEditor(themeDefaults: LayoutDefaults): LayoutEditorMode
   const navEntries = useNavEntries();
   const [scope, setScope] = useState<LayoutScope>('own');
   const [draft, setDraft] = useState<Layout | null>(null);
-  const [distribution, setDistribution] = useState<LayoutDistribution>(IDLE);
+  const { distribution, clear, save } = useChangeDefaults();
 
   const everybody = defaults.status === 'success' ? defaults.data.layout : {};
   const editing: Layout = scope === 'own' ? own : (draft ?? everybody);
@@ -99,7 +87,7 @@ export function useLayoutEditor(themeDefaults: LayoutDefaults): LayoutEditorMode
       useUserSettings.getState().update({ layout: withList(own, list, value) });
     } else {
       setDraft(withList(draft ?? everybody, list, value));
-      setDistribution(IDLE);
+      clear();
     }
   };
 
@@ -138,28 +126,13 @@ export function useLayoutEditor(themeDefaults: LayoutDefaults): LayoutEditorMode
     draftChanged: draft !== null,
     saveDefault: () => {
       if (!draft) return;
-      const saved = { layout: draft, version: new Date().toISOString() };
-      setDistribution({ ...IDLE, state: 'saving' });
-      distributeLayoutDefaults(api, saved, {
-        onlyOutdated: false,
-        onProgress: (progress) => {
-          setDistribution({ state: 'saving', ...progress });
-        },
-      }).then(
-        (result) => {
-          setDistribution({ state: result.failed > 0 ? 'error' : 'saved', ...result });
-          setDraft(null);
-          void client.invalidateQueries({ queryKey: layoutDefaultsKey(key) });
-        },
-        (error: unknown) => {
-          console.warn('The default arrangement could not be saved', error);
-          setDistribution({ ...IDLE, state: 'error' });
-        },
-      );
+      void save(() => ({ layout: draft })).then((saved) => {
+        if (saved) setDraft(null);
+      });
     },
     discardDefault: () => {
       setDraft(null);
-      setDistribution(IDLE);
+      clear();
     },
     distribution,
   };

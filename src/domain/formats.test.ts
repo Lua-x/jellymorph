@@ -1,6 +1,6 @@
 import type { MediaStream } from '@jellyfin/sdk/lib/generated-client/models/media-stream';
 import { describe, expect, it } from 'vitest';
-import { pictureFormats, soundFormats } from './formats';
+import { FORMATS, formatOfFile, logosFromJson, pictureFormats, soundFormats } from './formats';
 
 const video = (stream: MediaStream): MediaStream[] => [{ Type: 'Video', ...stream }];
 const audio = (...streams: MediaStream[]): MediaStream[] =>
@@ -55,5 +55,51 @@ describe('soundFormats', () => {
     expect(soundFormats(audio({ Channels: 6 }, { Channels: 2 }))).toEqual(['5.1']);
     expect(soundFormats(audio({ Channels: 2 }))).toEqual([]);
     expect(soundFormats([])).toEqual([]);
+  });
+});
+
+describe('formatOfFile', () => {
+  it.each([
+    ['dolby-vision.svg', 'Dolby Vision'],
+    ['Dolby Atmos.PNG', 'Dolby Atmos'],
+    ['dts-x.svg', 'DTS:X'],
+    ['hdr10plus.svg', 'HDR10+'],
+    ['HDR10+.svg', 'HDR10+'],
+    ['hdr10.svg', 'HDR10'],
+    ['4k.webp', '4K'],
+    ['7.1.svg', '7.1'],
+    ['holiday.png', null],
+    ['.svg', null],
+  ])('%s is for %s', (file, format) => {
+    expect(formatOfFile(file)).toBe(format);
+  });
+
+  it('tells every label apart', () => {
+    expect(FORMATS.map((format) => formatOfFile(`${format}.svg`))).toEqual(FORMATS);
+  });
+});
+
+describe('logosFromJson', () => {
+  const logo = { src: 'data:image/svg+xml;base64,PHN2Zy8+', ratio: 6.7 };
+
+  it('reads what was stored', () => {
+    expect(logosFromJson(JSON.stringify({ 'Dolby Vision': logo }))).toEqual({
+      'Dolby Vision': logo,
+    });
+  });
+
+  it('leaves out whatever is no logo', () => {
+    const stored = {
+      'Dolby Vision': { ...logo, src: 'https://example.org/logo.svg' },
+      'Dolby Atmos': { ...logo, src: 'data:text/html;base64,PGI+' },
+      HDR10: { ...logo, ratio: 0 },
+      HLG: { src: logo.src },
+      '4K': null,
+      Unknown: logo,
+    };
+    expect(logosFromJson(JSON.stringify(stored))).toEqual({});
+    expect(logosFromJson('{broken')).toEqual({});
+    expect(logosFromJson('null')).toEqual({});
+    expect(logosFromJson(undefined)).toEqual({});
   });
 });

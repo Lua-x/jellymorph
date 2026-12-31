@@ -1,23 +1,27 @@
 /**
- * The administrator's default arrangement for everybody (phase 14). Jellyfin has no store that
- * every user can read but only administrators can write, so the default is copied into each
- * user's own DisplayPreferences document "jellymorph-defaults": administrators may write other
- * users' preferences (RequestHelpers.GetUserId), everybody reads only their own copy. The users'
- * own settings live in a different document and are never touched.
+ * What administrators set for everybody: the default arrangement (phase 14) and the logos for
+ * the format labels (phase 22). Jellyfin has no store that every user can read but only
+ * administrators can write, so the default is copied into each user's own DisplayPreferences
+ * document "jellymorph-defaults": administrators may write other users' preferences
+ * (RequestHelpers.GetUserId), everybody reads only their own copy. The users' own settings live
+ * in a different document and are never touched.
  */
 import type { Api } from '@jellyfin/sdk/lib/api';
 import type { DisplayPreferencesDto } from '@jellyfin/sdk/lib/generated-client/models/display-preferences-dto';
 import { getDisplayPreferenceApi } from '@jellyfin/sdk/lib/utils/api/display-preference-api';
 import { getUserApi } from '@jellyfin/sdk/lib/utils/api/user-api';
+import { logosFromJson, type FormatLogos } from '@/domain/formats';
 import { layoutFromJson, layoutToJson, type Layout } from '@/domain/layout';
 
 const DOCUMENT = { displayPreferencesId: 'jellymorph-defaults', client: 'jellymorph' } as const;
 const LAYOUT_KEY = 'jellymorph.layout';
+const LOGOS_KEY = 'jellymorph.formatLogos';
 /** When the default was saved (ISO time): newer copies win, older ones get replaced. */
 const VERSION_KEY = 'jellymorph.layoutVersion';
 
 export interface LayoutDefaults {
   layout: Layout;
+  logos: FormatLogos;
   /** null when no administrator has set a default yet. */
   version: string | null;
 }
@@ -39,6 +43,7 @@ async function fetchDocument(
   return {
     dto: data,
     layout: layoutFromJson(data.CustomPrefs?.[LAYOUT_KEY]),
+    logos: logosFromJson(data.CustomPrefs?.[LOGOS_KEY]),
     // Empty after an administrator removed the default.
     version: typeof version === 'string' && version !== '' ? version : null,
   };
@@ -50,8 +55,8 @@ export async function fetchLayoutDefaults(
   userId: string,
   signal?: AbortSignal,
 ): Promise<LayoutDefaults> {
-  const { layout, version } = await fetchDocument(api, userId, signal);
-  return { layout, version };
+  const { layout, logos, version } = await fetchDocument(api, userId, signal);
+  return { layout, logos, version };
 }
 
 async function writeDocument(
@@ -66,6 +71,7 @@ async function writeDocument(
     CustomPrefs: {
       ...base.CustomPrefs,
       [LAYOUT_KEY]: layoutToJson(defaults.layout),
+      [LOGOS_KEY]: JSON.stringify(defaults.logos),
       [VERSION_KEY]: defaults.version ?? '',
     },
   };
@@ -119,4 +125,22 @@ export async function distributeLayoutDefaults(
   });
   await Promise.all(workers);
   return progress;
+}
+
+/**
+ * Changes the default for every user (administrators only). It starts from what is on the server
+ * right now, so changing one part never drops the other.
+ */
+export async function changeLayoutDefaults(
+  api: Api,
+  userId: string,
+  change: (current: LayoutDefaults) => Partial<LayoutDefaults>,
+  onProgress: (progress: Distribution) => void,
+): Promise<Distribution> {
+  const current = await fetchLayoutDefaults(api, userId);
+  return distributeLayoutDefaults(
+    api,
+    { ...current, ...change(current), version: new Date().toISOString() },
+    { onlyOutdated: false, onProgress },
+  );
 }

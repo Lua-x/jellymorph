@@ -3,6 +3,7 @@
  * commands. Wording comes from the "settings" translations; values are plain identifiers.
  */
 import type { ThemeId } from '@/config/theme-ids';
+import type { FormatLogos } from '@/domain/formats';
 import type { LayoutListId } from '@/domain/layout';
 import type { LanguageOption, PlaybackPreferences, QueryResult } from '@/domain/types';
 import type { Language } from '@/i18n';
@@ -70,6 +71,17 @@ export interface LayoutEditorModel {
   distribution: LayoutDistribution;
 }
 
+/** Logos in place of the format labels, the same for every user (phase 22). */
+export interface FormatLogosModel {
+  logos: FormatLogos;
+  /** Files are matched to labels by their names and saved for everybody at once. */
+  add: (files: readonly File[]) => void;
+  remove: (format: string) => void;
+  /** Files chosen last that were not used: no label has their name, too large, or no picture. */
+  rejected: readonly string[];
+  distribution: LayoutDistribution;
+}
+
 export interface AccountModel {
   userName: string;
   serverName: string;
@@ -120,6 +132,8 @@ export interface SettingsModel {
   audioLanguages: QueryResult<LanguageOption[]>;
 
   layout: LayoutEditorModel;
+  /** null for everyone but administrators. */
+  formatLogos: FormatLogosModel | null;
 
   /** Saving state of the synced values. */
   sync: SyncState;

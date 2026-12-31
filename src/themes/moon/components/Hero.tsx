@@ -7,6 +7,7 @@ import { linkTo } from '@/navigation/paths';
 import { useTrailerPreview } from '@/player/useTrailerPreview';
 import { JellyImage } from '@/ui/JellyImage';
 import type { HeroProps } from '../../contract';
+import { FormatLabels } from '../../default/components/FormatLabels';
 import { Icon } from '../../default/components/icons';
 import { runtimeText, yearText } from '../../default/components/meta';
 import styles from './Hero.module.css';
@@ -70,8 +71,13 @@ function Slide({
       )}
       <ul className={styles.facts}>
         {item.officialRating && <li className={styles.rating}>{item.officialRating}</li>}
-        {[...facts, ...item.formats].map((fact) => (
+        {facts.map((fact) => (
           <li key={fact}>{fact}</li>
+        ))}
+        {item.formats.map((format) => (
+          <li key={format}>
+            <FormatLabels formats={[format]} />
+          </li>
         ))}
       </ul>
       {item.overview && <p className={styles.overview}>{item.overview}</p>}

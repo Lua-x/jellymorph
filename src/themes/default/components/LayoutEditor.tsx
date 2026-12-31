@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LayoutEditorList, LayoutEditorModel } from '@/settings/model';
 import { Button } from './Button';
+import { distributionText } from './distribution';
 import { Icon } from './icons';
 import styles from './LayoutEditor.module.css';
 import { SortableList } from './SortableList';
@@ -62,19 +63,7 @@ export function LayoutEditor({ layout }: { layout: LayoutEditorModel }) {
       {showSaveBar && (
         <div className={styles.saveBar}>
           <p className={styles.saveState} role="status">
-            {distribution.state === 'saving'
-              ? t('layout.saving', { done: distribution.written, total: distribution.total })
-              : distribution.state === 'saved'
-                ? t('layout.saved', { count: distribution.written })
-                : distribution.state === 'error'
-                  ? distribution.total > 0
-                    ? t('layout.partly', {
-                        written: distribution.written,
-                        total: distribution.total,
-                        failed: distribution.failed,
-                      })
-                    : t('layout.failed')
-                  : t('layout.unsaved')}
+            {distributionText(t, distribution) ?? t('layout.unsaved')}
           </p>
           {layout.draftChanged && (
             <div className={styles.saveActions}>

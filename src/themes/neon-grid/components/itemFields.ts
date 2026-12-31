@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FactId } from '@/domain/layout';
 import type { MediaItem } from '@/domain/types';
+import { FormatLabels } from '../../default/components/FormatLabels';
 import { episodeCode, ratingText, runtimeText, yearText } from '../../default/components/meta';
 
 export interface DataField {
@@ -69,11 +70,13 @@ export function useItemFields(item: MediaItem, facts?: readonly FactId[]): DataF
       key: 'formats',
       fact: 'videoQuality',
       label: tNeon('data.formats'),
-      value: item.formats.join(' / '),
+      value:
+        item.formats.length > 0 &&
+        createElement(FormatLabels, { formats: item.formats, separator: ' / ' }),
     },
   ];
   return arrangeFields(
-    fields.filter((field): field is DataField => field !== null && field.value !== ''),
+    fields.filter((field): field is DataField => Boolean(field?.value)),
     facts,
   );
 }
