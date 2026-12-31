@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { getActiveSession, useSessionStore } from '@/api/session-store';
+import { useAppConfig } from '@/config/context';
 import { useCurrentServer } from '@/hooks/useSession';
 import { useSettingsSync } from '@/hooks/useSettingsSync';
 import { paths, returnTarget, type ReturnState } from '@/navigation/paths';
@@ -10,7 +11,8 @@ import { useToasts } from '@/ui/toast-store';
 /** Sign-in screens and the app need a chosen server. */
 export function ServerGuard() {
   const server = useCurrentServer();
-  if (!server) return <Navigate to={paths.servers} replace />;
+  const { setup } = useAppConfig();
+  if (!server || setup) return <Navigate to={paths.servers} replace />;
   return <Outlet />;
 }
 

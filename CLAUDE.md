@@ -310,7 +310,7 @@ Mood: the anime Cyberpunk: Edgerunners (user request); nothing of it is taken ov
 - nginx: SPA fallback, gzip, cache headers (hashed assets immutable, `index.html` and `config.js` no-cache), security headers (CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy)
 - The entrypoint writes `config.js` from environment variables and renders the nginx config through envsubst. Configuration changes need no rebuild.
 - Health check endpoint `/healthz`; operation with a read-only root filesystem possible (document the needed write paths as tmpfs)
-- Example `docker-compose.yml` in the repo, without a server address: the app asks for it when it is opened for the first time (user decision 2026-12-31)
+- Example `docker-compose.yml` in the repo, without a server address: the app asks for it when it is opened for the first time and the container keeps it in a volume at `/config`, once for every device (user decision 2026-12-31)
 
 | Variable                | Purpose                                                                    | Default      |
 | ----------------------- | -------------------------------------------------------------------------- | ------------ |
@@ -319,7 +319,7 @@ Mood: the anime Cyberpunk: Edgerunners (user request); nothing of it is taken ov
 | `JELLYFIN_PROXY_TARGET` | nginx forwards `/jellyfin/` to this server (same origin, no CORS problems) | empty        |
 | `DEFAULT_THEME`         | Theme for new users                                                        | `default`    |
 | `APP_TITLE`             | Title in the browser                                                       | `Jellymorph` |
-| `IMAGE_CACHE`           | Keep pictures in a volume at `/cache` (only with the proxy; since 1.4.1)   | `false`      |
+| `IMAGE_CACHE`           | Keep pictures in a volume at `/cache` (needs one server; since 1.4.1)      | `false`      |
 | `THEME_PLUGINS`         | Load plugin themes from `/custom/themes` (since 1.5.0)                     | `false`      |
 
 Local development: Vite dev proxy to `JELLYFIN_DEV_URL` from `.env.local` (in `.gitignore`). Without a server the app runs in demo mode with MSW.
@@ -659,7 +659,10 @@ Claude Code records important architecture decisions and deviations here, with r
   - **Where the colors come from:** the official documents of Germany, Spain, Italy, Australia and Brazil; for the United Kingdom and Canada the vector files on Wikimedia Commons, because the authorities publish no values. The sources stand next to the values in `domain/age-rating.ts`. The USA and the Netherlands use black and white, so their ratings stay plain, and so does every country not in the table.
   - **The signs for 4K and HDR** are drawings of our own in the user's folder outside the repository, in the frame of the HDR10 sign, and are chosen in the settings like the other logos. The project still ships none.
   - **8K, 4K, HD and SD** (user request): HD from 1080p on, SD for everything below, also for 720p, although that is HD by definition; one language as in streaming apps instead of "1080p" next to "SD".
-- **2026-12-31 – The server is entered in the app, not in the YAML** (user decision, part of 1.12.0): the app could always do this, only the examples set `JELLYFIN_PROXY_TARGET`. They start without an address now, and the proxy is described as the option for one server for everybody, HTTPS and the picture cache. The address is kept per browser: storing it once for every device would need a writable service in the container, which so far only serves files.
+- **2026-12-31 – The server is entered in the app, once for every device** (user decision, part of 1.12.0; details in architecture.md §15.5): the examples no longer set `JELLYFIN_PROXY_TARGET`. The first version kept the address per browser, but the user does not want to type it again on the phone.
+  - **The container keeps it** in `/config/server` and from then on behaves as with `JELLYFIN_PROXY_TARGET`, so there is one way of working, not two: same origin, HTTPS and the picture cache included.
+  - **No service added:** nginx takes the address as a file (`PUT`, its own DAV module), and a loop in the entrypoint checks it, stores it and has nginx read its configuration again. The loop ends with the choice; afterwards the container only serves files as before.
+  - **Only with a volume at `/config`:** existing containers have none and change nothing. Whoever opens it first chooses the server, as with other setup pages; it cannot be changed from outside afterwards.
 - **2026-10-07 – MSW 3 through the Vite plugin `msw/vite` in `worker-only` mode.** It serves `mockServiceWorker.js` in the dev server and puts it into `dist/` on build. The file is therefore not in the repo and always matches the installed MSW version. It is started through the stable `setupWorker` API, not the experimental `virtual:msw`.
 
 - **2026-10-07 – SDK 1.0.0 despite the minimum version 10.10.** `@jellyfin/sdk` 1.0.0 is generated against the OpenAPI of Jellyfin 12.0 (classes renamed, e.g. `ItemsApi` → `LibraryApi`, `PlaystateApi` → `SessionApi`). A comparison of all endpoint paths with SDK 0.11.0 (= Jellyfin 10.10) shows: every path the client needs exists unchanged in 10.10. The SDK's `MINIMUM_VERSION` is still 10.10.0. Details: docs/architecture.md §1.2.

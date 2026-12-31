@@ -1,0 +1,8 @@
+# The page that asks for the server (docker/entrypoint.sh, wait_for_server), only while no server
+# is chosen. The app sends the address here; what became of it is in /setup/status.
+
+location = /setup/server {
+    alias /tmp/jellymorph/setup/request;
+    dav_methods PUT;
+    client_max_body_size 2k;
+}

@@ -18,12 +18,14 @@ FROM ghcr.io/nginx/nginx-unprivileged:1.31-alpine
 USER root
 # The directory is created here: COPY --chmod would give a new directory the file mode (0644).
 # /cache is where the picture cache's volume goes (IMAGE_CACHE): a named volume takes over its
-# owner and mode, so nginx (UID 101, or any UID in group 0) can write there.
-RUN rm -f /etc/nginx/conf.d/*.conf && mkdir -p /etc/jellymorph /cache \
-    && chown 101:0 /cache && chmod 0775 /cache
+# owner and mode, so nginx (UID 101, or any UID in group 0) can write there. The same goes for
+# /config, where the server entered in the app is kept.
+RUN rm -f /etc/nginx/conf.d/*.conf && mkdir -p /etc/jellymorph /cache /config \
+    && chown 101:0 /cache /config && chmod 0775 /cache /config
 COPY --chmod=0644 docker/nginx.conf /etc/nginx/nginx.conf
 COPY --chmod=0644 docker/nginx.conf.template docker/proxy.conf.template \
     docker/cache.conf.template docker/images.conf.template docker/plugins.conf.template \
+    docker/setup.conf.template \
     /etc/jellymorph/
 COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/jellymorph-entrypoint
 COPY --from=build /app/dist /usr/share/nginx/html

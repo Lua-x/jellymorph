@@ -223,10 +223,11 @@ Implemented with `no-restricted-imports` and `no-restricted-globals` as override
 export interface AppConfig {
   jellyfinUrl: string | null; // JELLYFIN_URL
   lockServer: boolean; // LOCK_SERVER
-  proxyPath: string | null; // '/jellyfin' when JELLYFIN_PROXY_TARGET is set, otherwise null
+  proxyPath: string | null; // '/jellyfin' with JELLYFIN_PROXY_TARGET or a stored server (§15.5)
   defaultTheme: ThemeId; // DEFAULT_THEME, unknown IDs → 'default' + warning
   appTitle: string; // APP_TITLE
   demoMode: boolean; // DEMO_MODE – [Question 5]
+  setup: boolean; // no server chosen yet, the container keeps the one entered next (§15.5)
 }
 ```
 
@@ -995,7 +996,7 @@ Occasion: opening Jellymorph woke the user's sleeping hard disks, on which the a
 
 `IMAGE_CACHE` (`true` = 5g, a size such as `10g`/`500m`, or `false`) additionally keeps every picture in a volume at `/cache`: nginx `proxy_cache` in a location for `/jellyfin/Items/{id}/Images/…` and `/jellyfin/UserImage` (`docker/images.conf.template`, `docker/cache.conf.template`). Decisions:
 
-- **Only with `JELLYFIN_PROXY_TARGET`:** without the proxy the browser loads pictures from Jellyfin directly. The entrypoint stops the container when `IMAGE_CACHE` is set without the proxy, with an invalid size or without a writable `/cache` (read-only root filesystem without a volume, or a host folder of another owner).
+- **Only with the proxy** (`JELLYFIN_PROXY_TARGET`, or since 1.12 the server entered in the app, §15.5): without it the browser loads pictures from Jellyfin directly. The entrypoint stops the container when `IMAGE_CACHE` is set without the proxy, with an invalid size or without a writable `/cache` (read-only root filesystem without a volume, or a host folder of another owner).
 - **Key and lifetime:** the path with the query (`tag`, size, quality) plus the format. Every address the app builds carries the picture's tag, so a changed picture has a new address; entries are therefore valid for a year (`proxy_cache_valid 200 365d`, Jellyfin's `Cache-Control` and `Vary` are ignored), unused ones go after a year (`inactive`), the least recently used ones when the volume is full (`max_size`). Addresses without a tag are never kept.
 - **Format:** Jellyfin answers in WebP when the request's `Accept` names it, otherwise in JPEG or PNG. nginx sorts requests into these two formats, keeps one copy each and sends Jellyfin exactly the `Accept` the copy stands for.
 - **Availability:** `proxy_cache_use_stale` serves kept pictures while Jellyfin is down; `proxy_cache_lock` lets many cards asking for the same new picture wait for one request. `X-Cache-Status` shows `MISS`, `HIT` or `BYPASS`.
@@ -1006,6 +1007,21 @@ Occasion: opening Jellymorph woke the user's sleeping hard disks, on which the a
 ### 15.4 Plugin themes (phase 17)
 
 `THEME_PLUGINS` (`true`/`false`, default `false`). With `true` the entrypoint lists every folder in `/custom/themes` with a `theme.json` as `themePlugins` in `config.js` and renders `plugins.conf`, a location that serves `.js` and `.json` from `/custom/themes/<id>/` without caching and with the usual security headers; their style sheets and pictures already go through the location for own styles. A folder whose name is not a valid id, that has the name of a built-in theme or that has no `theme.json` stops the container with a message naming the folder (the same rule as for invalid variables). `DEFAULT_THEME` may then also name a plugin. The container test covers the folder errors, serving with and without the switch, and runs the whole Playwright suite with plugins switched on. The interface files `/plugin-api/v1/*.js` are part of the build (`public/`) and always served.
+
+### 15.5 The server entered in the app (1.12)
+
+The address is entered once, on any device, and counts for all of them. The entrypoint starts in **setup mode** when a volume is mounted at `/config` (looked up in `/proc/mounts`), `/config/server` does not exist, and neither `JELLYFIN_PROXY_TARGET`, `JELLYFIN_URL` nor `DEMO_MODE` is set. Without the volume nothing changes: every browser asks for itself.
+
+1. `config.js` says `setup: true`. The app then shows the server page whatever address was opened, also with a session from before.
+2. The app sends `PUT /setup/server`: a number for this request, then the usual variants of the address (`getAddressCandidates` of the SDK), one per line. nginx stores it as a file through its DAV module (`docker/setup.conf.template`); the location exists only in setup mode, afterwards the answer is 405.
+3. A loop in the entrypoint (`wait_for_server`) picks the file up, accepts every line only when it matches the pattern for addresses, and asks `/System/Info/Public`, up to five variants. The result is in `/setup/status` with the number of the request; the states are those of `ServerProblem`.
+4. The first address with a supported Jellyfin server goes to `/config/server`. The entrypoint writes the runtime files again as with `JELLYFIN_PROXY_TARGET`, nginx reloads, and the loop asks Jellyfin **through nginx**: nginx looks names up itself and knows neither `/etc/hosts` nor search domains, so an address can work in the shell and not there. Then the address is taken back and the page says that the server does not answer.
+5. The app loads the page again and finds a fixed server. A device that was still on the server page gets 405 and does the same.
+
+- **Who may choose:** whoever opens Jellymorph first, as with the setup of other self-hosted apps. Until then somebody in the network could also use the page to find out where a Jellyfin server runs; it tells only the states above. Other websites cannot send the `PUT` (it needs a CORS preflight, which nginx does not answer).
+- **Another server later:** delete `/config/server` and restart, or set `JELLYFIN_PROXY_TARGET`, which takes precedence.
+- A `/config` that cannot be written, or a stored address that is not one, stops the container with a message.
+- Tested in the container test (wrong addresses, the first that answers, a second try from outside, a new container with the same volume, a volume without write access) and in `e2e/setup.spec.ts` with a stand-in for the container.
 
 ---
 

@@ -16,6 +16,7 @@ describe('parseAppConfig', () => {
       defaultTheme: 'crimson',
       appTitle: '  Kino  ',
       demoMode: false,
+      setup: true,
       customCss: { all: true, themes: ['crimson', 'crimson'] },
     });
     expect(warnings).toEqual([]);
@@ -26,6 +27,7 @@ describe('parseAppConfig', () => {
       defaultTheme: 'crimson',
       appTitle: 'Kino',
       demoMode: false,
+      setup: true,
       customCss: { all: true, themes: ['crimson'] },
       themePlugins: [],
     });

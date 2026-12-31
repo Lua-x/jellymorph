@@ -31,6 +31,8 @@ export function ServerRoute() {
   if (getFixedServerUrl(config, window.location.origin)) {
     return <Navigate to={paths.login} replace />;
   }
+  // A session from before must not skip choosing the server for everybody.
+  if (config.setup) return <ServerStep />;
   return (
     <SignedOutOnly>
       <ServerStep />

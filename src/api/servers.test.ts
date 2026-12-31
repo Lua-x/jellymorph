@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { DEMO_SERVER } from '@/mocks/fixtures';
 import { server as mockServer } from '@/mocks/node';
-import { checkServerAddress } from './servers';
+import { checkServerAddress, setUpServer } from './servers';
 
 const ADDRESS = 'http://jellyfin.test:8096';
 
@@ -67,5 +67,43 @@ describe('checkServerAddress', () => {
 
   it('rejects empty input without a request', async () => {
     expect(await checkServerAddress('   ')).toEqual({ ok: false, reason: 'invalidAddress' });
+  });
+});
+
+describe('setUpServer', () => {
+  /** The container: takes the address, then answers with this state (docker/entrypoint.sh). */
+  const container = (state: string, version = '') => {
+    let sent: string[] = [];
+    mockServer.use(
+      http.put('*/setup/server', async ({ request }) => {
+        sent = (await request.text()).split('\n');
+        return new HttpResponse(null, { status: 201 });
+      }),
+      http.get('*/setup/status', () => HttpResponse.json({ id: Number(sent[0]), state, version })),
+    );
+    return () => sent.slice(1);
+  };
+
+  it('sends the usual variants of the address and succeeds when one was kept', async () => {
+    const sent = container('ok');
+    expect(await setUpServer('192.168.1.10')).toBeNull();
+    expect(sent()).toContain('http://192.168.1.10:8096/');
+    expect(sent().at(-1)).toBe('');
+  });
+
+  it('passes on what is wrong', async () => {
+    container('unsupportedVersion', '10.9.11');
+    expect(await setUpServer(ADDRESS)).toEqual({
+      reason: 'unsupportedVersion',
+      version: '10.9.11',
+    });
+    container('notJellyfin');
+    expect(await setUpServer(ADDRESS)).toEqual({ reason: 'notJellyfin' });
+    expect(await setUpServer('  ')).toEqual({ reason: 'invalidAddress' });
+  });
+
+  it('goes on when another device has chosen the server meanwhile', async () => {
+    mockServer.use(http.put('*/setup/server', () => new HttpResponse(null, { status: 405 })));
+    expect(await setUpServer(ADDRESS)).toBeNull();
   });
 });

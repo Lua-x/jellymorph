@@ -14,7 +14,7 @@ Age ratings in their official colors, clearer format labels in one order, and a 
 
 - **HD and SD instead of 1080p and 720p:** the resolution is now 8K, 4K, HD (from 1080p on) or SD (everything below), so files below 720p have a label too.
 - **Format labels always in the same order,** as text and as logos: the resolution, Dolby Vision, HDR10+, HDR10, HLG, HDR, then Dolby Atmos, DTS:X, 7.1, 6.1 and 5.1. The settings list them the same way.
-- **Hosting it yourself needs no server address in the configuration:** the Docker examples now start without one, and Jellymorph asks for it when you open it for the first time. Containers with `JELLYFIN_PROXY_TARGET` keep working as they are.
+- **Hosting it yourself: enter the server once, in the app.** The Docker examples need no server address anymore. Jellymorph asks for it when you open it for the first time, on any device, and keeps it in the new volume at `/config`; every other device goes straight to the sign-in. This way also works on HTTPS and with the picture cache. Containers with `JELLYFIN_PROXY_TARGET` keep working as they are, and without the volume every browser asks for itself, as before.
 
 ## 1.11.2 – 2026-12-31
 

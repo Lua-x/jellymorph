@@ -20,11 +20,14 @@ function ServerStep({ model }: { model: ServerStepModel }) {
   const { t } = useTranslation('auth');
   const [address, setAddress] = useState(model.initialAddress);
   const problem = model.problem
-    ? serverProblemText(t, model.problem, model.minimumVersion)
+    ? serverProblemText(t, model.problem, model.minimumVersion, model.forEveryDevice)
     : undefined;
 
   return (
-    <AuthLayout title={t('server.title')} subtitle={t('server.subtitle')}>
+    <AuthLayout
+      title={t('server.title')}
+      subtitle={t(model.forEveryDevice ? 'server.subtitleOnce' : 'server.subtitle')}
+    >
       <form
         className={styles.form}
         noValidate

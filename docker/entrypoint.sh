@@ -3,8 +3,8 @@
 #
 # Validates the environment, writes config.js, the web manifest and the nginx site into
 # /tmp/jellymorph, then runs the command (nginx). An invalid value stops the container with a
-# message naming the variable, so a typo never goes unnoticed. Nothing is written outside /tmp,
-# so the image runs with a read-only root filesystem.
+# message naming the variable, so a typo never goes unnoticed. Nothing is written outside /tmp
+# and the volumes, so the image runs with a read-only root filesystem.
 set -eu
 
 html_dir=${JELLYMORPH_HTML_DIR:-/usr/share/nginx/html}
@@ -14,6 +14,8 @@ out_dir=${JELLYMORPH_RUNTIME_DIR:-/tmp/jellymorph}
 custom_dir=${JELLYMORPH_CUSTOM_DIR:-/custom}
 # The picture cache (IMAGE_CACHE) keeps its files in a volume mounted here.
 cache_dir=${JELLYMORPH_CACHE_DIR:-/cache}
+# The server chosen in the app is kept in a volume mounted here.
+config_dir=${JELLYMORPH_CONFIG_DIR:-/config}
 
 # Keep in sync with src/config/theme-ids.ts (checked by src/config/theme-ids.test.ts).
 theme_ids="default neon-grid crimson glass horizon constellation cobalt onyx moon"
@@ -84,6 +86,22 @@ lock_server=$(read_bool LOCK_SERVER "${LOCK_SERVER:-}" false)
 demo_mode=$(read_bool DEMO_MODE "${DEMO_MODE:-}" false)
 theme_plugins=$(read_bool THEME_PLUGINS "${THEME_PLUGINS:-}" false)
 
+# One server for every device, entered once in the app (1.12): with a volume at /config and no
+# server given above. Once chosen it counts like JELLYFIN_PROXY_TARGET.
+setup=false
+if [ -z "$jellyfin_url$proxy_target" ] && [ "$demo_mode" = false ] && grep -q " $config_dir " /proc/mounts; then
+  if [ -f "$config_dir/server" ]; then
+    IFS= read -r saved < "$config_dir/server" || true
+    proxy_target=$(read_url "The address in $config_dir/server" "$saved")
+  fi
+  if [ -z "$proxy_target" ]; then
+    setup=true
+    if [ ! -w "$config_dir" ]; then
+      fail "$config_dir must be writable to keep the server chosen in the app: use a named volume (e.g. jellymorph-config:/config); a host folder must belong to the container's user (UID 101)."
+    fi
+  fi
+fi
+
 # Plugin themes (phase 17): every folder in /custom/themes with a theme.json, only when the
 # administrator switches them on. Their code runs with every user's session, so a folder that
 # does not fit stops the container instead of being skipped quietly. The app checks theme.json.
@@ -144,8 +162,8 @@ case "$image_cache" in
     ;;
 esac
 if [ -n "$image_cache" ]; then
-  if [ -z "$proxy_target" ]; then
-    fail "IMAGE_CACHE needs JELLYFIN_PROXY_TARGET: without the proxy the browser loads pictures straight from Jellyfin."
+  if [ -z "$proxy_target" ] && [ "$setup" = false ]; then
+    fail "IMAGE_CACHE needs a volume at /config or JELLYFIN_PROXY_TARGET: without the proxy the browser loads pictures straight from Jellyfin."
   fi
   if ! mkdir -p "$cache_dir/images" 2> /dev/null || [ ! -w "$cache_dir/images" ]; then
     fail "IMAGE_CACHE needs a writable folder at $cache_dir: mount a volume there (e.g. jellymorph-cache:/cache); a host folder must belong to the container's user (UID 101)."
@@ -178,6 +196,10 @@ if [ "$demo_mode" = true ]; then
   socket_sources=""
 elif [ -n "$proxy_target" ]; then
   mode="proxy to $proxy_target"
+  jellyfin_sources=""
+  socket_sources=""
+elif [ "$setup" = true ]; then
+  mode="not chosen yet, open Jellymorph in a browser to enter its address"
   jellyfin_sources=""
   socket_sources=""
 elif [ "$lock_server" = true ]; then
@@ -218,6 +240,7 @@ window.__APP_CONFIG__ = {
   "defaultTheme": $(json_string "$default_theme"),
   "appTitle": $(json_string "$app_title"),
   "demoMode": $demo_mode,
+  "setup": $setup,
   "customCss": { "all": $custom_all, "themes": [$custom_themes] },
   "themePlugins": [$plugins_json]
 };
@@ -284,6 +307,13 @@ else
   : > "$out_dir/plugins.conf"
 fi
 
+if [ "$setup" = true ]; then
+  mkdir -p "$out_dir/setup"
+  cp "$template_dir/setup.conf.template" "$out_dir/setup.conf"
+else
+  : > "$out_dir/setup.conf"
+fi
+
 if [ -n "$image_cache" ]; then
   JM_CACHE_DIR=$cache_dir/images JM_CACHE_SIZE=$image_cache \
     envsubst '${JM_CACHE_DIR} ${JM_CACHE_SIZE}' \
@@ -305,6 +335,98 @@ if [ -n "$image_cache" ]; then
   log "picture cache: up to $image_cache in $cache_dir"
 else
   log "picture cache: off"
+fi
+
+# --- The server entered in the app --------------------------------------------------------------
+
+# What is behind an address: ok, or the reason why not, named as in the app (ServerProblem).
+probe() {
+  info=$(wget -q -T 4 --no-check-certificate -O - "$1/System/Info/Public" 2> /dev/null \
+    | head -c 4096 | tr -d '[:space:]') || true
+  case "$info" in
+    "") printf 'unreachable' ;;
+    *'"ProductName":"JellyfinServer"'*)
+      version=$(printf '%s' "$info" | sed -n 's/.*"Version":"\([0-9][0-9]*\.[0-9][0-9]*[0-9.]*\)".*/\1/p')
+      case "$info" in
+        *'"StartupWizardCompleted":false'*) printf 'setupIncomplete' ;;
+        # Older than 10.10, the oldest version the app supports.
+        *) case "$version" in
+          [0-9].* | 10.[0-9] | 10.[0-9].*) printf 'unsupportedVersion %s' "$version" ;;
+          *) printf 'ok' ;;
+        esac ;;
+      esac
+      ;;
+    *) printf 'notJellyfin' ;;
+  esac
+}
+
+# The app reads /setup/status until it finds the number of its request there.
+answer() {
+  printf '{ "id": %s, "state": "%s", "version": "%s" }\n' "$1" "$2" "$3" > "$out_dir/setup/status.new"
+  mv "$out_dir/setup/status.new" "$out_dir/setup/status"
+}
+
+# Writes the runtime files again and has nginx read them.
+reload() {
+  JELLYMORPH_RELOAD=true "$0" nginx -s reload
+}
+
+# Keeps the address and checks the way every request takes from now on: nginx looks names up
+# itself and does not know /etc/hosts or search domains. An address it cannot use is taken back.
+keep_server() {
+  if printf '%s\n' "$1" > "$config_dir/server.new" && mv "$config_dir/server.new" "$config_dir/server" \
+    && reload; then
+    for _ in 1 2 3 4 5 6; do
+      sleep 1
+      if [ "$(probe http://127.0.0.1:8080/jellyfin)" = ok ]; then
+        return 0
+      fi
+    done
+  fi
+  log "nginx cannot use $1; asking for the server again."
+  rm -f "$config_dir/server.new" "$config_dir/server"
+  reload || true
+  return 1
+}
+
+# The app sends a number and the addresses to try, one per line. The first one with a Jellyfin
+# server behind it is kept.
+wait_for_server() {
+  request=$out_dir/setup/request
+  while sleep 1; do
+    mv "$request" "$request.now" 2> /dev/null || continue
+    result=invalidAddress
+    {
+      IFS= read -r id || true
+      case "$id" in "" | *[!0-9]* | ?????????????????*) continue ;; esac
+      tries=0
+      while [ "$result" != ok ] && [ "$tries" -lt 5 ] && IFS= read -r line; do
+        tries=$((tries + 1))
+        address=$(read_url "The address" "$line" 2> /dev/null) || continue
+        [ -n "$address" ] || continue
+        found=$(probe "$address")
+        # "No answer" on one port says less than what another one answered.
+        if [ "$found" != unreachable ] || [ "$result" = invalidAddress ]; then
+          result=$found
+        fi
+      done
+    } < "$request.now"
+    if [ "$result" = ok ]; then
+      if keep_server "$address"; then
+        answer "$id" ok ""
+        return 0
+      fi
+      result=unreachable
+    fi
+    version=""
+    case "$result" in *" "*) version=${result#* } ;; esac
+    answer "$id" "${result%% *}" "$version"
+  done
+}
+
+if [ "$setup" = true ] && [ "${JELLYMORPH_RELOAD:-}" != true ]; then
+  rm -f "$out_dir"/setup/*
+  wait_for_server &
 fi
 
 exec "$@"

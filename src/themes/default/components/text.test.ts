@@ -14,4 +14,6 @@ it('says that a page on HTTPS needs a server on HTTPS', async () => {
   expect(text()).not.toContain('HTTPS');
   vi.stubGlobal('location', { protocol: 'https:' });
   expect(text()).toContain('HTTPS');
+  // The container connects by itself, whatever the page runs on.
+  expect(serverProblemText(t, { reason: 'unreachable' }, '10.10', true)).not.toContain('HTTPS');
 });

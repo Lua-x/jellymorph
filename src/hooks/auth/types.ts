@@ -12,6 +12,8 @@ export interface ServerStepModel {
   checking: boolean;
   problem: ServerProblem | null;
   minimumVersion: string;
+  /** The address counts for every device from now on, not only for this browser. */
+  forEveryDevice: boolean;
   connect: (address: string) => void;
   choose: (serverId: string) => void;
   remove: (serverId: string) => void;

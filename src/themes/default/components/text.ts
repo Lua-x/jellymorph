@@ -13,11 +13,13 @@ export function serverProblemText(
   t: TFunction<'auth'>,
   problem: ServerProblem,
   minimumVersion: string,
+  forEveryDevice = false,
 ): string {
   switch (problem.reason) {
     case 'invalidAddress':
       return t('server.problems.invalidAddress');
     case 'unreachable':
+      if (forEveryDevice) return t('server.problems.unreachableFromContainer');
       // A page on HTTPS cannot reach a server on HTTP; the browser does not say so.
       return window.location.protocol === 'https:'
         ? t('server.problems.unreachableHttps')

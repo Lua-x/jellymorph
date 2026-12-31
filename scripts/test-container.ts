@@ -6,7 +6,7 @@
  * Every container runs like in production: read-only root filesystem, /tmp as tmpfs, no
  * capabilities. Checked: health endpoint, generated config.js and manifest, security and cache
  * headers, SPA fallback, invalid settings, the /jellyfin proxy (incl. WebSocket and start before
- * Jellyfin), the picture cache in a volume, plugin theme folders and, with --e2e, the whole
+ * Jellyfin), the server entered in the app, the picture cache in a volume, plugin theme folders and, with --e2e, the whole
  * Playwright suite in demo mode under the real CSP (with the plugin themes switched on).
  */
 import assert from 'node:assert/strict';
@@ -159,7 +159,8 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 const server = createServer((request, response) => {
   response.setHeader('Content-Type', 'application/json');
-  response.end(JSON.stringify({ url: request.url, headers: request.headers }));
+  response.end(JSON.stringify({ url: request.url, headers: request.headers,
+    ProductName: 'Jellyfin Server', Version: '10.11.0', StartupWizardCompleted: true }));
 });
 server.on('upgrade', (request, socket) => {
   const accept = createHash('sha1')
@@ -202,6 +203,7 @@ async function defaults() {
       defaultTheme: 'default',
       appTitle: 'Jellymorph',
       demoMode: false,
+      setup: false,
       customCss: { all: false, themes: [] },
       themePlugins: [],
     });
@@ -282,6 +284,7 @@ async function fixedServer() {
       defaultTheme: 'default',
       appTitle: title,
       demoMode: false,
+      setup: false,
       customCss: { all: false, themes: [] },
       themePlugins: [],
     });
@@ -327,7 +330,7 @@ function invalidSettings() {
     [{ JELLYFIN_PROXY_TARGET: 'http://jellyfin:8096; evil' }, 'JELLYFIN_PROXY_TARGET'],
     [{ LOCK_SERVER: 'true' }, 'LOCK_SERVER=true needs JELLYFIN_URL'],
     [{ THEME_PLUGINS: 'yes' }, 'THEME_PLUGINS'],
-    [{ IMAGE_CACHE: 'true' }, 'IMAGE_CACHE needs JELLYFIN_PROXY_TARGET'],
+    [{ IMAGE_CACHE: 'true' }, 'IMAGE_CACHE needs a volume at /config or JELLYFIN_PROXY_TARGET'],
     [{ IMAGE_CACHE: 'lots', JELLYFIN_PROXY_TARGET: 'http://jellyfin:8096' }, 'IMAGE_CACHE must be'],
     // No volume at /cache: the read-only root filesystem leaves nowhere to write.
     [
@@ -448,6 +451,93 @@ async function proxy() {
     assert.equal(csp.get('connect-src'), "'self'");
     assert.equal(csp.get('img-src'), "'self' data: blob: https:");
   });
+}
+
+/**
+ * The server is entered once in the app and kept in a volume, for every device (1.12). Runs after
+ * proxy(), whose upstream it uses.
+ */
+async function sharedServer() {
+  console.log('Server entered in the app');
+  const port = 18086;
+  const volume = `${PREFIX}-config`;
+  const volumes = ['volume', 'rm', '-f', volume, `${volume}-cache`];
+  docker(volumes, { allowFailure: true });
+  const mounts = ['-v', `${volume}:/config`, '-v', `${volume}-cache:/cache`];
+  const run = () =>
+    start('setup', port, { IMAGE_CACHE: '100m' }, ['--network', NETWORK, ...mounts]);
+  let container = run();
+  await waitHealthy(port, container);
+  const config = async () => {
+    const { setup, proxyPath } = (await readConfig(port)) as { setup: boolean; proxyPath: unknown };
+    return { setup, proxyPath };
+  };
+  let id = 0;
+  const enter = async (...addresses: string[]) => {
+    id += 1;
+    const sent = await get(port, '/setup/server', {
+      method: 'PUT',
+      body: [id, ...addresses, ''].join('\n'),
+    });
+    assert.ok([201, 204].includes(sent.response.status), `PUT: ${String(sent.response.status)}`);
+    let status = { id: 0, state: '', version: '' };
+    await waitFor(async () => {
+      status = JSON.parse((await get(port, '/setup/status')).body) as typeof status;
+      return status.id === id;
+    }, 'the answer to the address');
+    return status.state;
+  };
+
+  await check('asks for the server and talks to nobody else', container, async () => {
+    assert.deepEqual(await config(), { setup: true, proxyPath: null });
+    assert.equal(cspOf((await get(port, '/')).response).get('connect-src'), "'self'");
+    assert.equal((await get(port, '/setup/status')).response.status, 404);
+  });
+
+  await check('says what is wrong with an address and goes on asking', container, async () => {
+    assert.equal(await enter('http://upstream:1'), 'unreachable');
+    assert.equal(await enter('http://127.0.0.1:8080'), 'notJellyfin');
+    assert.equal(await enter('http://upstream:8096; evil', '-h', ''), 'invalidAddress');
+    const tooLong = await get(port, '/setup/server', { method: 'PUT', body: 'x'.repeat(3000) });
+    assert.equal(tooLong.response.status, 413);
+    assert.deepEqual(await config(), { setup: true, proxyPath: null });
+  });
+
+  await check('keeps the first address that answers', container, async () => {
+    assert.equal(await enter('https://upstream/', 'http://upstream:8096/'), 'ok');
+    assert.deepEqual(await config(), { setup: false, proxyPath: '/jellyfin' });
+    const echo = JSON.parse((await get(port, '/jellyfin/Items?a=1')).body) as { url: string };
+    assert.equal(echo.url, '/Items?a=1');
+    // The picture cache works with it too.
+    const picture = '/jellyfin/Items/9/Images/Primary?tag=setup';
+    await get(port, picture);
+    assert.equal(header((await get(port, picture)).response, 'x-cache-status'), 'HIT');
+  });
+
+  await check('nobody can change it afterwards', container, async () => {
+    const sent = await get(port, '/setup/server', { method: 'PUT', body: '9\nhttp://evil\n' });
+    assert.equal(sent.response.status, 405);
+    assert.deepEqual(await config(), { setup: false, proxyPath: '/jellyfin' });
+  });
+
+  docker(['rm', '-f', container]);
+  container = run();
+  await waitHealthy(port, container);
+  await check('still knows it in a new container', container, async () => {
+    assert.deepEqual(await config(), { setup: false, proxyPath: '/jellyfin' });
+    assert.equal((await get(port, '/jellyfin/System/Info/Public')).response.status, 200);
+  });
+  docker(['rm', '-f', container]);
+  docker(volumes);
+
+  const readOnly = docker(['run', '--rm', ...HARDENING, '-v', `${volume}:/config:ro`, image], {
+    allowFailure: true,
+  });
+  await check('stops when it could not keep the server', container, () => {
+    assert.notEqual(readOnly.status, 0);
+    assert.match(readOnly.stderr, /\/config must be writable/);
+  });
+  docker(volumes, { allowFailure: true });
 }
 
 /** The picture cache (IMAGE_CACHE) in a named volume; runs after proxy(), whose upstream it uses. */
@@ -639,6 +729,7 @@ try {
   invalidSettings();
   pluginFolders();
   await proxy();
+  await sharedServer();
   await imageCache();
   if (withE2e) await demoE2e();
 } catch (error) {

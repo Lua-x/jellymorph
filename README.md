@@ -132,32 +132,36 @@ The image is available for `linux/amd64` and `linux/arm64` (e.g. Raspberry Pi 4/
 
 ```bash
 docker run -d --name jellymorph -p 8080:8080 \
+  -v jellymorph-config:/config \
   --read-only --tmpfs /tmp --cap-drop ALL \
   ghcr.io/lua-x/jellymorph:latest
 ```
 
-Open `http://<host>:8080` and enter the address of your Jellyfin server, e.g. `http://192.168.1.10:8096`. Nothing has to be configured beforehand. A complete Docker Compose example is in [docker-compose.yml](docker-compose.yml).
+Open `http://<host>:8080` and enter the address of your Jellyfin server, e.g. `http://192.168.1.10:8096`. You do this once, on any device; every other device shows the sign-in right away. A complete Docker Compose example is in [docker-compose.yml](docker-compose.yml).
 
 ### Variables
 
-| Variable                | Purpose                                                                                                                                                                             | Default      |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `JELLYFIN_PROXY_TARGET` | Address of your Jellyfin server. Jellymorph passes it through under `/jellyfin`, and nobody has to enter it.                                                                        | empty        |
-| `JELLYFIN_URL`          | Server address pre-filled at sign-in. The browser connects directly.                                                                                                                | empty        |
-| `LOCK_SERVER`           | `true`: the address from `JELLYFIN_URL` is fixed and cannot be changed in the app.                                                                                                  | `false`      |
-| `DEFAULT_THEME`         | Theme for users without a choice of their own: `default` (Classic), `neon-grid`, `crimson`, `glass`, `horizon`, `constellation`, `cobalt`, `onyx` or `moon`.                        | `default`    |
-| `APP_TITLE`             | Name in the browser tab and when installed as an app                                                                                                                                | `Jellymorph` |
-| `DEMO_MODE`             | `true`: a demo with made-up data, without any Jellyfin server                                                                                                                       | `false`      |
-| `IMAGE_CACHE`           | Keeps pictures in a volume, so Jellyfin is asked only once per picture: `true` (up to 5 GB), a size such as `10g` or `500m`, or `false`. Needs `JELLYFIN_PROXY_TARGET` (see below). | `false`      |
-| `THEME_PLUGINS`         | `true`: load plugin themes from `/custom/themes` (see "Plugin themes" below).                                                                                                       | `false`      |
+| Variable                | Purpose                                                                                                                                                      | Default      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| `JELLYFIN_PROXY_TARGET` | Address of your Jellyfin server. Set it when you would rather not enter it in the app.                                                                       | empty        |
+| `JELLYFIN_URL`          | Server address pre-filled at sign-in. The browser connects directly.                                                                                         | empty        |
+| `LOCK_SERVER`           | `true`: the address from `JELLYFIN_URL` is fixed and cannot be changed in the app.                                                                           | `false`      |
+| `DEFAULT_THEME`         | Theme for users without a choice of their own: `default` (Classic), `neon-grid`, `crimson`, `glass`, `horizon`, `constellation`, `cobalt`, `onyx` or `moon`. | `default`    |
+| `APP_TITLE`             | Name in the browser tab and when installed as an app                                                                                                         | `Jellymorph` |
+| `DEMO_MODE`             | `true`: a demo with made-up data, without any Jellyfin server                                                                                                | `false`      |
+| `IMAGE_CACHE`           | Keeps pictures in a volume, so Jellyfin is asked only once per picture: `true` (up to 5 GB), a size such as `10g` or `500m`, or `false` (see below).         | `false`      |
+| `THEME_PLUGINS`         | `true`: load plugin themes from `/custom/themes` (see "Plugin themes" below).                                                                                | `false`      |
 
 Changes need no new build: adjust the variable, restart the container. Invalid values, such as a typo in the theme name, stop the container with a message in the log (`docker logs jellymorph`) that names the variable.
 
 ### Choosing the server
 
-- **In the app (default):** the first time you open Jellymorph in a browser, it asks for the address of your server and remembers it there. You can add further servers and switch between them. The browser connects to Jellyfin directly, so every device needs to reach that address. If Jellymorph runs on HTTPS, Jellyfin has to be reachable over HTTPS too.
-- **One server for everybody, with `JELLYFIN_PROXY_TARGET`:** Jellyfin appears under the same address as Jellymorph and nobody has to enter anything. Choose this when only Jellymorph is on HTTPS, or when you want the picture cache below. The browser may then only talk to Jellymorph itself. The container also starts while Jellyfin is not running yet, and it finds a restarted Jellyfin container again on its own. In Kubernetes, give the full DNS name (e.g. `http://jellyfin.media.svc.cluster.local:8096`), because nginx does not know search domains.
+- **In the app (default):** the first time you open Jellymorph, it asks for the address of your server and keeps it in the volume at `/config`, for every device. Jellymorph connects to Jellyfin from its container, so enter an address that is reachable from there: the one in your network, or the name of the container in a shared Docker network, not `localhost`. Whoever opens Jellymorph first chooses the server, so do it right after the first start. To choose another one later: `docker exec jellymorph rm /config/server`, then `docker restart jellymorph`.
+- **With `JELLYFIN_PROXY_TARGET`:** the same, but the address is in the configuration. It takes precedence over the one entered in the app.
+- **Each device for itself:** without a volume at `/config`, every browser asks for the address and remembers it on its own. You can then add further servers and switch between them. The browser connects to Jellyfin directly, so every device needs to reach that address, and if Jellymorph runs on HTTPS, Jellyfin has to be reachable over HTTPS too.
 - **With `JELLYFIN_URL`:** the address is already filled in when the app asks for it; with `LOCK_SERVER` it is fixed.
+
+With the first two, Jellyfin appears under the same address as Jellymorph. The browser may then only talk to Jellymorph itself. The container also starts while Jellyfin is not running yet, and it finds a restarted Jellyfin container again on its own. In Kubernetes, give the full DNS name (e.g. `http://jellyfin.media.svc.cluster.local:8096`), because nginx does not know search domains.
 
 ### Picture cache (sleeping disks)
 
@@ -171,25 +175,26 @@ services:
     ports:
       - '8080:8080'
     environment:
-      JELLYFIN_PROXY_TARGET: http://192.168.1.10:8096
       IMAGE_CACHE: 10g
     volumes:
+      - jellymorph-config:/config
       - jellymorph-cache:/cache
 
 volumes:
+  jellymorph-config:
   jellymorph-cache:
 ```
 
-- It only works with `JELLYFIN_PROXY_TARGET`: without the proxy the browser loads pictures straight from Jellyfin and never passes Jellymorph.
-- Use a named volume as above; Docker gives it the right owner by itself. A host folder (`./cache:/cache`) has to belong to UID 101 (`sudo chown 101 cache`), otherwise the container stops with a message.
-- On a NAS (Synology, UGREEN, QNAP …) it is easier to keep the folder yours and run the container as your own user: add `user: '1000:10'` to the service, with the two numbers `uid` and `gid` that `id` shows when you are signed in over SSH. The folder then needs no other owner, and you can still clear it yourself.
+- It needs the volume at `/config` or `JELLYFIN_PROXY_TARGET`: when each device connects for itself, the browser loads pictures straight from Jellyfin and never passes Jellymorph.
+- Use named volumes as above; Docker gives them the right owner by itself. A host folder (`./cache:/cache`, `./config:/config`) has to belong to UID 101 (`sudo chown 101 cache`), otherwise the container stops with a message.
+- On a NAS (Synology, UGREEN, QNAP …) it is easier to keep the folder yours and run the container as your own user: add `user: '1000:10'` to the service, with the two numbers `uid` and `gid` that `id` shows when you are signed in over SSH. Your folders then need no other owner, and you can still clear them yourself.
 - Pictures nobody asked for in a year are removed, and when the cache is full, the ones used least recently make room. The response header `X-Cache-Status` (`MISS`, `HIT`) shows where a picture came from.
 - Each picture is still read from the disk once. The title stage and the recommendations on the home page therefore change their titles once a day instead of on every visit, and the trailer in the stage is off unless you switch it on.
 
 ### HTTPS, installing as an app and security
 
 - For HTTPS, put a reverse proxy (e.g. Caddy, Traefik or nginx) in front of the container. Only with HTTPS (or on `localhost`) can Jellymorph be installed as an app from the browser menu, and only then does the demo mode run on other devices too.
-- Jellymorph runs as an unprivileged user (UID 101) and only writes to `/tmp` (and to `/cache` with `IMAGE_CACHE`), which is why `--read-only` and `--cap-drop ALL` work. The container sets a strict Content Security Policy and further security headers. Pictures may come from any HTTPS address, because the picture suggestions of metadata providers (e.g. TMDB) load directly from their sites.
+- Jellymorph runs as an unprivileged user (UID 101) and only writes to `/tmp` and its volumes (`/config`, and `/cache` with `IMAGE_CACHE`), which is why `--read-only` and `--cap-drop ALL` work. The container sets a strict Content Security Policy and further security headers. Pictures may come from any HTTPS address, because the picture suggestions of metadata providers (e.g. TMDB) load directly from their sites.
 - Health check: `GET /healthz` answers `ok`. The image comes with a matching `HEALTHCHECK`.
 - So that Jellyfin sees the real client addresses behind the proxy, you can add the address of the Jellymorph container in Jellyfin under _Networking → Known proxies_.
 

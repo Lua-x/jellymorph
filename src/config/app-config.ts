@@ -14,6 +14,11 @@ export interface AppConfig {
   /** Run against the built-in mock server instead of a real Jellyfin server (DEMO_MODE). */
   demoMode: boolean;
   /**
+   * No server chosen yet: the container keeps the one entered next, for every device (a volume at
+   * /config, docker/entrypoint.sh).
+   */
+  setup: boolean;
+  /**
    * Own style sheets in the mounted folder /custom (phase 14), found by the container at start:
    * custom.css for every theme, <theme>.css for one theme.
    */
@@ -37,6 +42,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   defaultTheme: 'default',
   appTitle: 'Jellymorph',
   demoMode: false,
+  setup: false,
   customCss: { all: false, themes: [] },
   themePlugins: [],
 };
@@ -148,6 +154,7 @@ export function parseAppConfig(raw: unknown): ParsedAppConfig {
       defaultTheme,
       appTitle,
       demoMode: readBoolean(source.demoMode, 'demoMode', warnings) ?? false,
+      setup: readBoolean(source.setup, 'setup', warnings) ?? false,
       customCss: readCustomCss(source.customCss, warnings),
       themePlugins,
     },
