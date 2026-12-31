@@ -18,7 +18,10 @@ export function serverProblemText(
     case 'invalidAddress':
       return t('server.problems.invalidAddress');
     case 'unreachable':
-      return t('server.problems.unreachable');
+      // A page on HTTPS cannot reach a server on HTTP; the browser does not say so.
+      return window.location.protocol === 'https:'
+        ? t('server.problems.unreachableHttps')
+        : t('server.problems.unreachable');
     case 'notJellyfin':
       return t('server.problems.notJellyfin');
     case 'setupIncomplete':

@@ -113,7 +113,8 @@ The pictures show the demo mode with made-up titles and generated artwork.
 - **Recommendations:** "For you", "Because you watched …" and "Discover", made on your device from your own library: from what you have watched, your favorites and your thumbs up and down on the detail pages. No other service takes part. A title with a thumbs down no longer comes up, neither there nor on the title stage or the picker wheel. Jellyfin stores the ratings per user.
 - **Libraries:** a fast grid even with thousands of titles, sorting, filters (genre, year, watched, favorites) and an A–Z jump bar.
 - **Details and series:** cast, audio and subtitle tracks, trailers, seasons, episodes with progress, the next episode highlighted. Live search, grouped by type.
-- **Format labels:** the title stage and the detail pages say what the file really offers: 4K, Dolby Vision, HDR10+, HDR10, Dolby Atmos, DTS:X, 7.1 or 5.1. As text, or with logos that an administrator chooses (see below).
+- **Format labels:** the title stage and the detail pages say what the file really offers: 4K, Dolby Vision, HDR10+, HDR10, Dolby Atmos, DTS:X, 7.1 or 5.1, always in this order. As text, or with logos that an administrator chooses (see below).
+- **Age ratings** in the colors of the country's official labels: Germany (FSK and USK), United Kingdom, France, Spain, Italy, Canada, Australia and Brazil. The country is the one chosen in Jellyfin. The labels of the USA and the Netherlands have no colors, so their ratings stay plain.
 - **Picker wheel:** for evenings when nobody can decide. Choose the libraries that take part, spin, and play the title the wheel stops at. Every spin draws from all of their titles, or only from those you have not watched yet.
 - **Player:** plays directly where the browser can, otherwise through HLS transcoding. Audio and subtitle choice (picture subtitles are burned in), quality, speed, full screen, picture-in-picture, preview thumbnails on the timeline, "Skip intro", next episode with countdown. Progress goes back to Jellyfin, so "Continue watching" is right on every device.
 - **Administration (for administrators):** an "Edit" menu on every detail page: identify, edit metadata, choose, upload or delete pictures, search, upload or delete subtitles, refresh metadata, delete the item. Plus "Scan library" and a link to Jellyfin's dashboard in the profile menu (you sign in there once with your Jellyfin account). Other users see none of this.
@@ -131,18 +132,17 @@ The image is available for `linux/amd64` and `linux/arm64` (e.g. Raspberry Pi 4/
 
 ```bash
 docker run -d --name jellymorph -p 8080:8080 \
-  -e JELLYFIN_PROXY_TARGET=http://192.168.1.10:8096 \
   --read-only --tmpfs /tmp --cap-drop ALL \
   ghcr.io/lua-x/jellymorph:latest
 ```
 
-Jellymorph is then available at `http://<host>:8080`. A complete Docker Compose example is in [docker-compose.yml](docker-compose.yml).
+Open `http://<host>:8080` and enter the address of your Jellyfin server, e.g. `http://192.168.1.10:8096`. Nothing has to be configured beforehand. A complete Docker Compose example is in [docker-compose.yml](docker-compose.yml).
 
 ### Variables
 
 | Variable                | Purpose                                                                                                                                                                             | Default      |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `JELLYFIN_PROXY_TARGET` | Address of your Jellyfin server. Jellymorph passes it through under `/jellyfin` (recommended).                                                                                      | empty        |
+| `JELLYFIN_PROXY_TARGET` | Address of your Jellyfin server. Jellymorph passes it through under `/jellyfin`, and nobody has to enter it.                                                                        | empty        |
 | `JELLYFIN_URL`          | Server address pre-filled at sign-in. The browser connects directly.                                                                                                                | empty        |
 | `LOCK_SERVER`           | `true`: the address from `JELLYFIN_URL` is fixed and cannot be changed in the app.                                                                                                  | `false`      |
 | `DEFAULT_THEME`         | Theme for users without a choice of their own: `default` (Classic), `neon-grid`, `crimson`, `glass`, `horizon`, `constellation`, `cobalt`, `onyx` or `moon`.                        | `default`    |
@@ -153,10 +153,11 @@ Jellymorph is then available at `http://<host>:8080`. A complete Docker Compose 
 
 Changes need no new build: adjust the variable, restart the container. Invalid values, such as a typo in the theme name, stop the container with a message in the log (`docker logs jellymorph`) that names the variable.
 
-### With or without the proxy
+### Choosing the server
 
-- **With `JELLYFIN_PROXY_TARGET` (recommended):** Jellyfin appears under the same address as Jellymorph. There are no CORS or mixed-content problems, there is no server selection, and the browser may only talk to Jellymorph itself. The container also starts while Jellyfin is not running yet, and it finds a restarted Jellyfin container again on its own. In Kubernetes, give the full DNS name (e.g. `http://jellyfin.media.svc.cluster.local:8096`), because nginx does not know search domains.
-- **With `JELLYFIN_URL`:** the browser connects to Jellyfin directly. If Jellymorph runs on HTTPS, Jellyfin has to be reachable over HTTPS too. Without `LOCK_SERVER`, users can add further servers.
+- **In the app (default):** the first time you open Jellymorph in a browser, it asks for the address of your server and remembers it there. You can add further servers and switch between them. The browser connects to Jellyfin directly, so every device needs to reach that address. If Jellymorph runs on HTTPS, Jellyfin has to be reachable over HTTPS too.
+- **One server for everybody, with `JELLYFIN_PROXY_TARGET`:** Jellyfin appears under the same address as Jellymorph and nobody has to enter anything. Choose this when only Jellymorph is on HTTPS, or when you want the picture cache below. The browser may then only talk to Jellymorph itself. The container also starts while Jellyfin is not running yet, and it finds a restarted Jellyfin container again on its own. In Kubernetes, give the full DNS name (e.g. `http://jellyfin.media.svc.cluster.local:8096`), because nginx does not know search domains.
+- **With `JELLYFIN_URL`:** the address is already filled in when the app asks for it; with `LOCK_SERVER` it is fixed.
 
 ### Picture cache (sleeping disks)
 
@@ -256,7 +257,7 @@ Administrators can switch to _Everybody (default)_. The default applies to every
 
 ### Logos for the format labels
 
-Jellymorph brings no logos along, because they are trademarks. If you have the files, administrators can choose them in _Settings → Format logos_: SVG, PNG or WebP with a transparent background, 64 KB at most, named after the label, for example `dolby-vision.svg`, `dolby-atmos.svg`, `hdr10plus.svg` or `dts-x.svg`. They then take the place of the text for every user and in every theme, in the color of the text around them, so only their shape counts. Labels without a logo stay text.
+Jellymorph brings no logos along, because they are trademarks. If you have the files, administrators can choose them in _Settings → Format logos_: SVG, PNG or WebP with a transparent background, 64 KB at most, named after the label, for example `4k.svg`, `dolby-vision.svg`, `dolby-atmos.svg`, `hdr10plus.svg` or `dts-x.svg`. They then take the place of the text for every user and in every theme, in the color of the text around them, so only their shape counts. Labels without a logo stay text.
 
 ### Own colors, fonts and CSS
 
