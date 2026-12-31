@@ -17,7 +17,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0" /></a>
 </p>
 
-> **Version 1.8:** a picker wheel for evenings when nobody can decide and desktop apps for Windows, macOS and Linux that play through mpv, next to nine themes and your own as plugins, the full feature set, administration of single titles for administrators and your own arrangement and styling. What changed is in the [changelog](CHANGELOG.md).
+> **Version 1.10:** a more compact and calmer look, labels for what a file offers in picture and sound (4K, Dolby Vision, Dolby Atmos …) and room for logos of your own in their place, next to nine themes and your own as plugins, a picker wheel for evenings when nobody can decide, desktop apps for Windows, macOS and Linux that play through mpv, administration of single titles for administrators and your own arrangement and styling. What changed is in the [changelog](CHANGELOG.md).
 
 ## Themes
 
@@ -52,10 +52,10 @@ Big cinema: a full-bleed hero with trailer preview, rows with preview cards, det
 
 ### Glass
 
-Calm frosted-glass surfaces, a full-screen carousel and cards that lift on focus and tilt towards the pointer. Light and dark.
+Calm frosted-glass surfaces, a carousel over the full width and cards that lift on focus and tilt towards the pointer. Light and dark.
 
 <p>
-  <img src="docs/screenshots/glass-home.jpg" width="49%" alt="Glass: home page with full-screen carousel" />
+  <img src="docs/screenshots/glass-home.jpg" width="49%" alt="Glass: home page with a wide carousel" />
   <img src="docs/screenshots/glass-series-light.jpg" width="49%" alt="Glass in the light scheme: episodes of a series" />
 </p>
 
