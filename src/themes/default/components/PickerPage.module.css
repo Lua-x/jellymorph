@@ -1,3 +1,36 @@
+.page {
+  /* The backdrop lies behind the page, but above a background of the body. */
+  isolation: isolate;
+  /* Gray text would be too faint on a picture. */
+  --color-text-muted: var(--color-text);
+}
+
+/* A title's picture behind the whole window, faint enough for every text on it. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  mask-image: linear-gradient(#000 50%, transparent);
+  pointer-events: none;
+  animation: appear 600ms var(--ease-standard);
+  transition: opacity 600ms var(--ease-standard);
+}
+
+.backdrop[data-shown='true'] {
+  opacity: 0.35;
+}
+
+/* Calmer behind the heading and the wheel. */
+.picture {
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 50%), #000 45%);
+}
+
+/* The libraries keep their shape on it; :where() leaves hovered and chosen ones as they are. */
+.page :where(fieldset button) {
+  background: color-mix(in srgb, var(--color-bg) 40%, transparent);
+}
+
 /* The result moves below the wheel by itself where both do not fit next to each other. */
 .stage {
   /* The whole wheel stays on screen below the heading and the libraries. */
@@ -73,7 +106,7 @@
     transparent 0
   );
   content: '';
-  animation: light var(--duration-slow) var(--ease-standard) both;
+  animation: appear var(--duration-slow) var(--ease-standard) both;
 }
 
 /* Every title is a line from the center to the rim, turned into its segment. */
@@ -186,7 +219,7 @@ button.hub[aria-disabled='true'] {
   }
 }
 
-@keyframes light {
+@keyframes appear {
   from {
     opacity: 0;
   }
@@ -199,7 +232,7 @@ button.hub[aria-disabled='true'] {
   }
 }
 
-:global([data-motion='reduced']) :is(.frame, .wheel, .result),
+:global([data-motion='reduced']) :is(.backdrop, .frame, .wheel, .result),
 :global([data-motion='reduced']) .wheel::before {
   animation: none;
   transition: none;

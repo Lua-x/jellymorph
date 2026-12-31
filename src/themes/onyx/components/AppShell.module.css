@@ -113,6 +113,13 @@
   padding: 0 0.625rem;
 }
 
+/* Over the picker wheel's picture, gray would be too faint. */
+@media (max-width: 47.99rem) {
+  .shell:has([data-backdrop]) .search {
+    color: var(--color-text);
+  }
+}
+
 /* Hidden only visually, so the icon link keeps its name for screen readers. */
 .search .label {
   position: absolute;

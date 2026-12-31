@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { MediaItem } from '@/domain/types';
+import type { ImageRef, MediaItem } from '@/domain/types';
 import { isPlayable, useMediaActions } from '@/hooks/useMediaActions';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { linkTo } from '@/navigation/paths';
@@ -104,14 +104,19 @@ export function PickerPage({ picker }: PickerPageProps) {
   const reduced = useReducedMotion();
   const { libraries, chosen, unwatchedOnly, wheel, picked } = picker;
   // `target`: the title the wheel turns to, null while it stands. `stop`: where inside its
-  // segment the pointer ends up (0 to 1).
-  const [spin, setSpin] = useState<{ turns: number; target: number | null; stop: number }>({
-    turns: 0,
-    target: null,
-    stop: 0.5,
-  });
+  // segment the pointer ends up (0 to 1). `before`: the picture behind the page until then.
+  const [spin, setSpin] = useState<{
+    turns: number;
+    target: number | null;
+    stop: number;
+    before: ImageRef | null;
+  }>({ turns: 0, target: null, stop: 0.5, before: null });
   const spinning = spin.target !== null;
   const result = spinning ? null : picked;
+  const backdrop = (picked ?? picker.featured)?.images.backdrop ?? null;
+  // It goes dark while the wheel turns; the next one already loads.
+  const backdrops =
+    spinning && spin.before?.url !== backdrop?.url ? [spin.before, backdrop] : [backdrop];
 
   const { titles, total } = wheel.status === 'success' ? wheel.data : { titles: [], total: 0 };
   const ready = wheel.status === 'success' && !wheel.isRefreshing && !spinning;
@@ -127,6 +132,7 @@ export function PickerPage({ picker }: PickerPageProps) {
         turns: spin.turns + 1,
         target: reduced ? null : target,
         stop: 0.15 + Math.random() * 0.7,
+        before: backdrop,
       });
     });
   };
@@ -135,7 +141,21 @@ export function PickerPage({ picker }: PickerPageProps) {
   };
 
   return (
-    <div className={search.page}>
+    <div className={`${search.page} ${styles.page}`}>
+      {backdrops.map(
+        (image) =>
+          image && (
+            <div
+              key={image.url}
+              className={styles.backdrop}
+              data-backdrop
+              data-shown={!spinning}
+              aria-hidden="true"
+            >
+              <JellyImage image={image} sizes="100vw" className={styles.picture} />
+            </div>
+          ),
+      )}
       <h1 className={search.pageTitle}>{t('picker.title')}</h1>
       <fieldset className={library.group} disabled={spinning}>
         <legend>{t('picker.libraries')}</legend>

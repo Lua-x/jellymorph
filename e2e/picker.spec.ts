@@ -79,6 +79,29 @@ test('the wheel stops at a title, and going back finds it again', async ({ page 
   await expect(page).toHaveURL(/\/play\//);
 });
 
+test('the picture of the drawn title lies behind the page', async ({ page }) => {
+  // The id of the title whose picture is there, and whether it can be seen.
+  const pictures = () =>
+    page.locator('[data-backdrop]').evaluateAll((layers) =>
+      layers.map((layer) => ({
+        id: /Items\/(\w+)\//.exec(layer.querySelector('img')?.src ?? '')?.[1],
+        shown: Number(getComputedStyle(layer).opacity) > 0.3,
+      })),
+    );
+  const featured = page.getByRole('region', { name: 'Empfohlen' }).getByRole('link').first();
+  const before = (await featured.getAttribute('href'))?.split('/').at(-1);
+  await page.goto('/picker');
+  await titles(page);
+  // One of the home page's titles until something is drawn.
+  await expect.poll(pictures).toEqual([{ id: before, shown: true }]);
+
+  await spin(page).click();
+  await expect.poll(async () => (await pictures()).some(({ shown }) => shown)).toBe(false);
+  await expect(result(page)).toBeInViewport({ timeout: 10_000 });
+  const picked = new URL(page.url()).searchParams.get('pick');
+  await expect.poll(pictures).toEqual([{ id: picked, shown: true }]);
+});
+
 test('only the chosen libraries take part', async ({ page }) => {
   const movies = new Set((await demoItems(page, 'Movie')).map((movie) => movie.Name));
   await page.goto('/picker');

@@ -5,6 +5,7 @@ import type { Library, MediaItem, QueryResult } from '@/domain/types';
 import { useUserSettings } from '@/settings/user-settings';
 import { queryKeys } from './query-keys';
 import { toQueryResult } from './query-result';
+import { useFeatured } from './useHome';
 import { useActiveSession } from './useSession';
 import { useLibraries } from './useUser';
 
@@ -32,6 +33,8 @@ export interface PickerModel {
   wheel: QueryResult<PickerWheel>;
   /** The drawn title; null before the first draw and after another choice. */
   picked: MediaItem | null;
+  /** One of the titles of the day, for the picture behind the page before the first draw. */
+  featured: MediaItem | null;
   /**
    * Puts other titles on the wheel and draws one of them, never the same one twice in a row.
    * Returns its position, or null when no title is left. Call it in a transition together with
@@ -60,8 +63,10 @@ export function drawTitles<T extends { id: string }>(
 }
 
 /** The picker wheel. The choice and the drawn title are in the URL, so going back finds them. */
-export function usePicker(): PickerModel {
+export function usePicker(heroItemCount: number): PickerModel {
   const { api, key } = useActiveSession();
+  // The home page's titles, so their pictures are in every cache already.
+  const featured = useFeatured(heroItemCount);
   const [params, setParams] = useSearchParams();
   const unwatchedOnly = useUserSettings((state) => state.values?.pickerUnwatched ?? false);
   const all = useLibraries();
@@ -126,6 +131,7 @@ export function usePicker(): PickerModel {
     },
     wheel: libraries.status === 'success' ? toQueryResult(query) : libraries,
     picked,
+    featured: featured.status === 'success' ? (featured.data[0] ?? null) : null,
     draw: () => {
       // The next round is missing without a connection and on a very quick second spin.
       if (!next.data) void next.refetch();

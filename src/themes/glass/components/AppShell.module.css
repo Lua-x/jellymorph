@@ -77,6 +77,11 @@
   --gl-ring: #ffffff;
 }
 
+/* Over the picker wheel's picture, gray tabs would be too faint. */
+.shell:has([data-backdrop]) .header {
+  --color-text-muted: var(--color-text);
+}
+
 .brand {
   display: flex;
   align-items: center;
