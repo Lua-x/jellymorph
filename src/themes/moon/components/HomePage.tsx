@@ -1,24 +1,17 @@
-import type { TFunction } from 'i18next';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Genre, HomeRow, Library, QueryResult } from '@/domain/types';
+import type { Genre, Library, QueryResult } from '@/domain/types';
 import { paths } from '@/navigation/paths';
 import { AppLink } from '@/ui/AppLink';
 import { JellyImage } from '@/ui/JellyImage';
 import { ThemeSlot } from '../../ThemeSlot';
 import type { HomePageProps } from '../../contract';
-import { homeIsEmpty, rowVariant, splitHero } from '../../default/components/home';
+import { homeIsEmpty, rowTitle, rowVariant, splitHero } from '../../default/components/home';
 import { EmptyState, ErrorState } from '../../default/components/States';
 import styles from './HomePage.module.css';
 
 /** Library tiles take turns in the theme's four print colors. */
 const TILE_TINTS = ['yellow', 'red', 'cyan', 'violet'] as const;
-
-function sectionTitle(t: TFunction<'content'>, section: HomeRow): string {
-  if (section.kind === 'latest')
-    return t('home.sections.latest', { library: section.library?.name ?? '' });
-  return t(`home.sections.${section.kind}`);
-}
 
 /**
  * Libraries as a row of channel tiles: the library picture on a colored gradient. Jellyfin draws
@@ -123,7 +116,7 @@ export function HomePage(props: HomePageProps) {
                   key={section.id}
                   name="Row"
                   props={{
-                    title: sectionTitle(t, section),
+                    title: rowTitle(t, section),
                     items: section.items,
                     variant: rowVariant(section.kind),
                     seeAll: section.seeAll,

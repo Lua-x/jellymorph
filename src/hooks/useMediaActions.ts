@@ -43,9 +43,8 @@ export function patchUserData(value: unknown, itemId: string, patch: UserDataPat
 }
 
 function patchCaches(client: QueryClient, key: SessionKey, itemId: string, patch: UserDataPatch) {
-  client.setQueriesData({ queryKey: queryKeys.user(key) }, (data: unknown) =>
-    patchUserData(data, itemId, patch),
-  );
+  for (const queryKey of [queryKeys.user(key), queryKeys.taste(key)])
+    client.setQueriesData({ queryKey }, (data: unknown) => patchUserData(data, itemId, patch));
 }
 
 const PLAYABLE: ReadonlySet<ItemKind> = new Set(['movie', 'episode', 'video', 'series']);
@@ -64,6 +63,8 @@ export type PlayStart = 'ask' | 'resume' | 'beginning';
 export interface MediaActions {
   toggleFavorite: (item: Pick<MediaItem, 'id' | 'userData'>) => void;
   togglePlayed: (item: Pick<MediaItem, 'id' | 'userData'>) => void;
+  /** Thumbs up (true) or down (false); null takes the rating back. Recommendations follow it. */
+  rate: (item: Pick<MediaItem, 'id' | 'userData'>, liked: boolean | null) => void;
   /** Opens the player. Series play their next episode. */
   play: (item: Pick<MediaItem, 'id' | 'userData'>, start?: PlayStart) => void;
   /** Plays the item's local trailer (see ItemDetail.localTrailerCount). */
@@ -72,7 +73,7 @@ export interface MediaActions {
   preparePlayback: () => void;
 }
 
-/** Favorite / played changes with an optimistic update of every cached list, and playback. */
+/** Favorite, played and rating changes, at once in every cached list, and playback. */
 export function useMediaActions(): MediaActions {
   const { t } = useTranslation('content');
   const navigate = useNavigate();
@@ -116,6 +117,9 @@ export function useMediaActions(): MediaActions {
           unplayedCount: played ? 0 : item.userData.unplayedCount,
         },
       );
+    },
+    rate: (item, liked) => {
+      apply(item, { liked }, { liked });
     },
     play: (item, start = 'ask') => {
       const seconds =

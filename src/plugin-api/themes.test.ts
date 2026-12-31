@@ -66,7 +66,12 @@ describe('checkPluginModule', () => {
       options: {
         heroItemCount: 3,
         cardShape: 'landscape',
-        layout: { home: ['hero', 'resume', 'resume'], detailActions: ['play'], facts: [] },
+        layout: {
+          home: ['hero', 'resume', 'resume', 'forYou', 'genres'],
+          homeHidden: ['genres'],
+          detailActions: ['play'],
+          facts: [],
+        },
       },
       texts: { de: { hello: 'Hallo' } },
     });
@@ -75,7 +80,12 @@ describe('checkPluginModule', () => {
     expect(result.value.options).toEqual({
       heroItemCount: 3,
       cardShape: 'landscape',
-      layout: { home: ['hero', 'resume'], detailActions: ['play'], facts: [] },
+      layout: {
+        home: ['hero', 'resume', 'forYou', 'genres'],
+        homeHidden: ['genres'],
+        detailActions: ['play'],
+        facts: [],
+      },
     });
   });
 

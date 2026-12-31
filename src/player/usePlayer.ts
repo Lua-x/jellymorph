@@ -108,6 +108,8 @@ export function usePlayer(options: UsePlayerOptions): PlayerBindings {
       onStopped: () => {
         // Progress, "continue watching" and "next up" changed on the server.
         void queryClient.invalidateQueries({ queryKey: queryKeys.user(key) });
+        // A title watched to the end is a reason for new recommendations.
+        void queryClient.invalidateQueries({ queryKey: queryKeys.taste(key) });
       },
       createEngine,
     });

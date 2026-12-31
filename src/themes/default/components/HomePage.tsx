@@ -1,13 +1,12 @@
-import type { TFunction } from 'i18next';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Genre, HomeRow, Library, QueryResult } from '@/domain/types';
+import type { Genre, Library, QueryResult } from '@/domain/types';
 import { paths } from '@/navigation/paths';
 import { AppLink } from '@/ui/AppLink';
 import { JellyImage } from '@/ui/JellyImage';
 import { ThemeSlot } from '../../ThemeSlot';
 import type { HomePageProps } from '../../contract';
-import { homeIsEmpty, rowVariant, splitHero } from './home';
+import { homeIsEmpty, rowTitle, rowVariant, splitHero } from './home';
 import styles from './HomePage.module.css';
 import { Icon } from './icons';
 import { EmptyState, ErrorState } from './States';
@@ -19,12 +18,6 @@ const KIND_ICONS = {
   videos: 'videos',
   mixed: 'folder',
 } as const;
-
-function sectionTitle(t: TFunction<'content'>, section: HomeRow): string {
-  if (section.kind === 'latest')
-    return t('home.sections.latest', { library: section.library?.name ?? '' });
-  return t(`home.sections.${section.kind}`);
-}
 
 function LibraryTiles({ libraries }: { libraries: QueryResult<Library[]> }) {
   const { t } = useTranslation('content');
@@ -126,7 +119,7 @@ export function HomePage(props: HomePageProps) {
                   key={section.id}
                   name="Row"
                   props={{
-                    title: sectionTitle(t, section),
+                    title: rowTitle(t, section),
                     items: section.items,
                     variant: rowVariant(section.kind),
                     seeAll: section.seeAll,

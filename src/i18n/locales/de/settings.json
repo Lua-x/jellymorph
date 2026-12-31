@@ -140,12 +140,14 @@
     "failed": "Das konnte nicht gespeichert werden. Prüfe die Verbindung zum Server.",
     "entries": {
       "hero": "Großes Titelbild",
-      "libraries": "Bibliotheken"
+      "libraries": "Bibliotheken",
+      "because": "Weil du … gesehen hast"
     },
     "actions": {
       "play": "Abspielen",
       "trailer": "Trailer",
       "favorite": "Favorit",
+      "rating": "Daumen hoch und runter",
       "played": "Als gesehen markieren",
       "edit": "Bearbeiten (nur Administratoren)"
     },

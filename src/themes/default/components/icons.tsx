@@ -26,6 +26,8 @@ type IconName =
   | 'refresh'
   | 'language'
   | 'heart'
+  | 'thumbUp'
+  | 'thumbDown'
   | 'chevronLeft'
   | 'filter'
   | 'arrowUp'
@@ -57,6 +59,10 @@ const paths: Record<IconName, string> = {
   picker:
     'M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4zM8.5 8a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1zM15.5 8a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1zM12 11.5a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1zM8.5 15a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1zM15.5 15a.5.5 0 1 0 0 1a.5.5 0 1 0 0-1z',
   heart: HEART,
+  thumbUp:
+    'M7 10.5V20H4.5A1.5 1.5 0 0 1 3 18.5V12a1.5 1.5 0 0 1 1.5-1.5zM7 10.5l3.6-6.9c.2-.4.6-.6 1-.6 1.3 0 2.4 1.1 2.4 2.4V9h4.9a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.7 20H7z',
+  thumbDown:
+    'M7 13.5V4H4.5A1.5 1.5 0 0 0 3 5.5V12a1.5 1.5 0 0 0 1.5 1.5zM7 13.5l3.6 6.9c.2.4.6.6 1 .6 1.3 0 2.4-1.1 2.4-2.4V15h4.9a2 2 0 0 0 2-2.3l-1.2-7A2 2 0 0 0 17.7 4H7z',
   chevronLeft: 'M15 6l-6 6 6 6',
   filter: 'M4 6h16M7 12h10M10 18h4',
   arrowUp: 'M12 19V5M6 11l6-6 6 6',

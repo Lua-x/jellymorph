@@ -11,19 +11,16 @@ beforeEach(() => {
 });
 
 describe('home', () => {
-  it('shows the hero and the rows that have content', async () => {
+  it('shows the hero and what to watch next', async () => {
     await openAs('/');
     expect(await screen.findByRole('region', { name: 'Empfohlen' }, TIMEOUT)).toBeInTheDocument();
     const resume = await screen.findByRole('region', { name: 'Weiterschauen' }, TIMEOUT);
     expect(within(resume).getAllByRole('link').length).toBeGreaterThan(0);
-    expect(
-      await screen.findByRole('region', { name: 'Neu in Filme' }, TIMEOUT),
-    ).toBeInTheDocument();
-    expect(await screen.findByRole('region', { name: 'Sammlungen' }, TIMEOUT)).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Komödie' }, TIMEOUT)).toBeInTheDocument();
-    // Onyx's ranked row and upcoming episodes are not areas of Classic.
-    expect(screen.queryByRole('region', { name: 'Am besten bewertet' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Demnächst' })).not.toBeInTheDocument();
+    for (const name of ['Nächste Folgen', 'Für dich', 'Entdecken'])
+      expect(await screen.findByRole('region', { name }, TIMEOUT)).toBeInTheDocument();
+    // These wait in the settings; the last two are areas of Onyx.
+    for (const name of [/^Neu in/, 'Bibliotheken', 'Sammlungen', 'Am besten bewertet', 'Demnächst'])
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
   });
 });
 

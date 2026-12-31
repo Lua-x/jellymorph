@@ -74,7 +74,7 @@ function yearOf(date: string | null | undefined): number | null {
   return Number.isFinite(year) ? year : null;
 }
 
-function userData(dto: BaseItemDto): UserItemData {
+export function userData(dto: BaseItemDto): UserItemData {
   const data = dto.UserData;
   const position = data?.PlaybackPositionTicks ?? 0;
   const played = data?.Played ?? false;
@@ -82,6 +82,7 @@ function userData(dto: BaseItemDto): UserItemData {
   return {
     played,
     favorite: data?.IsFavorite ?? false,
+    liked: data?.Likes ?? null,
     progress: !played && position > 0 && percentage !== null ? Math.min(1, percentage / 100) : null,
     positionTicks: position,
     unplayedCount: data?.UnplayedItemCount ?? null,

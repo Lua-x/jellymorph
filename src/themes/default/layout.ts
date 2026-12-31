@@ -5,8 +5,21 @@ import type { LayoutDefaults } from '@/domain/layout';
  * the lists they order differently.
  */
 export const classicLayout: LayoutDefaults = {
-  home: ['hero', 'libraries', 'resume', 'nextUp', 'latest', 'favorites', 'collections', 'genres'],
-  detailActions: ['play', 'trailer', 'favorite', 'played', 'edit'],
+  home: [
+    'hero',
+    'libraries',
+    'resume',
+    'nextUp',
+    'forYou',
+    'because',
+    'discover',
+    'latest',
+    'favorites',
+    'collections',
+    'genres',
+  ],
+  homeHidden: ['libraries', 'latest', 'favorites', 'collections', 'genres'],
+  detailActions: ['play', 'trailer', 'favorite', 'rating', 'played', 'edit'],
   facts: [
     'year',
     'runtime',

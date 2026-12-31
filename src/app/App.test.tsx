@@ -54,11 +54,12 @@ describe('sign-in', () => {
     await user.click(await screen.findByRole('button', { name: /Alex/ }));
 
     expect(await findSignedIn('Alex')).toBeInTheDocument();
-    const libraries = await screen.findByRole('region', { name: 'Bibliotheken' });
-    expect(await within(libraries).findByRole('link', { name: /Filme/ })).toBeInTheDocument();
-    expect(within(libraries).getByRole('link', { name: /Anime/ })).toBeInTheDocument();
+    const [bar] = screen.getAllByRole('navigation', { name: 'Hauptnavigation' });
+    if (!bar) throw new Error('no navigation');
+    expect(await within(bar).findByRole('link', { name: 'Filme' })).toBeInTheDocument();
+    expect(within(bar).getByRole('link', { name: 'Anime' })).toBeInTheDocument();
     // Music libraries are out of scope for v1 and stay hidden.
-    expect(within(libraries).queryByText('Musik')).not.toBeInTheDocument();
+    expect(within(bar).queryByText('Musik')).not.toBeInTheDocument();
   });
 
   it('asks for the password of protected profiles and explains wrong input', async () => {

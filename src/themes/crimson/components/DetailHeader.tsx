@@ -15,6 +15,7 @@ import { episodeCode, ratingText, runtimeText, yearText } from '../../default/co
 import { CrimsonButton } from './CrimsonButton';
 import styles from './DetailHeader.module.css';
 import { ExpandableText, ShortList, TrackList } from '../../default/components/Expandable';
+import { RatingButtons } from '../../default/components/RatingButtons';
 
 /** "Play" or "Resume", plus "Start over" for a started video. */
 function PlayButtons({
@@ -168,6 +169,12 @@ export function DetailHeader({
         onClick={() => {
           actions.toggleFavorite(item);
         }}
+      />
+    ),
+    rating: (
+      <RatingButtons
+        item={item}
+        renderButton={(props) => <CrimsonButton variant="round" size="lg" {...props} />}
       />
     ),
     played: (

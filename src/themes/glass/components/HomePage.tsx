@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Genre, HomeRow, Library, QueryResult } from '@/domain/types';
@@ -7,15 +6,9 @@ import { AppLink } from '@/ui/AppLink';
 import { JellyImage } from '@/ui/JellyImage';
 import { ThemeSlot } from '../../ThemeSlot';
 import type { CardVariant, HomePageProps } from '../../contract';
-import { homeIsEmpty, splitHero } from '../../default/components/home';
+import { homeIsEmpty, rowTitle, splitHero } from '../../default/components/home';
 import { EmptyState, ErrorState } from '../../default/components/States';
 import styles from './HomePage.module.css';
-
-function sectionTitle(t: TFunction<'content'>, section: HomeRow): string {
-  if (section.kind === 'latest')
-    return t('home.sections.latest', { library: section.library?.name ?? '' });
-  return t(`home.sections.${section.kind}`);
-}
 
 /** Started and upcoming episodes read best as wide stills; everything else as posters. */
 function variantOf(section: HomeRow): CardVariant {
@@ -109,7 +102,7 @@ export function HomePage(props: HomePageProps) {
                   key={section.id}
                   name="Row"
                   props={{
-                    title: sectionTitle(t, section),
+                    title: rowTitle(t, section),
                     items: section.items,
                     variant: variantOf(section),
                     seeAll: section.seeAll,

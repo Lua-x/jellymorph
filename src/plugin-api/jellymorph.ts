@@ -37,6 +37,8 @@ export { ExpandableText, ShortList, TrackList } from '@/themes/default/component
 export type { ExpandableClasses } from '@/themes/default/components/Expandable';
 export { OverflowNav } from '@/themes/default/components/OverflowNav';
 export type { OverflowNavClasses } from '@/themes/default/components/OverflowNav';
+export { RatingButtons } from '@/themes/default/components/RatingButtons';
+export type { RatingButtonProps } from '@/themes/default/components/RatingButtons';
 export { ItemAdmin } from '@/themes/default/components/admin/ItemAdmin';
 export type { AdminTriggerProps } from '@/themes/default/components/admin/ItemAdmin';
 export { PlayerTimeline } from '@/themes/default/components/PlayerTimeline';
@@ -54,7 +56,13 @@ export {
   yearText,
 } from '@/themes/default/components/meta';
 export { errorText, serverProblemText } from '@/themes/default/components/text';
-export { homeIsEmpty, isRow, rowVariant, splitHero } from '@/themes/default/components/home';
+export {
+  homeIsEmpty,
+  isRow,
+  rowTitle,
+  rowVariant,
+  splitHero,
+} from '@/themes/default/components/home';
 export { formatClock } from '@/ui/time';
 
 // Addresses and navigation.

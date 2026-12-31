@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { HomeRow, HomeSection } from '@/domain/types';
 import type { CardVariant, HomePageProps } from '../../contract';
 
@@ -28,6 +29,20 @@ export function homeIsEmpty({ hero, libraries, sections }: HomePageProps): boole
 
 export function isRow(section: HomeSection): section is HomeRow {
   return section.kind !== 'hero' && section.kind !== 'libraries' && section.kind !== 'genres';
+}
+
+/** The heading of a row: "Continue watching", "New in Movies", "Because you liked “…”". */
+export function rowTitle(t: TFunction<'content'>, { kind, library, because }: HomeRow): string {
+  switch (kind) {
+    case 'latest':
+      return t('home.sections.latest', { library: library?.name ?? '' });
+    case 'because':
+      return t(because?.liked ? 'home.sections.becauseLiked' : 'home.sections.because', {
+        title: because?.name ?? '',
+      });
+    default:
+      return t(`home.sections.${kind}`);
+  }
 }
 
 /** Poster cards, except for "continue watching" and "next up" (episodes and progress). */

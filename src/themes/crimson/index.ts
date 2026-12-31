@@ -38,7 +38,7 @@ export const theme: ThemeModule = {
   options: {
     layout: {
       ...classicLayout,
-      detailActions: ['play', 'favorite', 'played', 'trailer', 'edit'],
+      detailActions: ['play', 'favorite', 'rating', 'played', 'trailer', 'edit'],
       facts: [
         'year',
         'runtime',
@@ -57,6 +57,9 @@ export const theme: ThemeModule = {
         'resume',
         'nextUp',
         'libraries',
+        'forYou',
+        'because',
+        'discover',
         'latest',
         'favorites',
         'collections',

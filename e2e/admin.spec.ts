@@ -300,7 +300,8 @@ test.describe('as an administrator', () => {
     test(`${theme.name}: the edit menu and its dialogs are accessible`, async ({ page }) => {
       if (theme.id !== 'default') await chooseTheme(page, theme.name, theme.id);
       await openMovie(page);
-      await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+      const trigger = page.getByRole('button', { name: 'Bearbeiten', exact: true });
+      await trigger.click();
       await expect(page.getByRole('button', { name: 'Metadaten bearbeiten' })).toBeVisible();
       // Nothing of the page clips or covers the menu (headers with overflow: hidden, rows below).
       const last = page.getByRole('button', { name: 'Löschen', exact: true });
@@ -314,6 +315,11 @@ test.describe('as an administrator', () => {
         return element.contains(hit);
       });
       expect(onTop).toBe(true);
+      // The menu follows its button away from the bar at the bottom of phones: axe does not know
+      // the browser's top layer and would take the bar for the one in front.
+      await trigger.evaluate((button) => {
+        button.scrollIntoView({ block: 'center' });
+      });
       await expectNoA11yViolations(page);
       await page.getByRole('button', { name: 'Metadaten bearbeiten' }).click();
       const dialog = page.getByRole('dialog', { name: /^Metadaten von/ });

@@ -900,6 +900,8 @@ export function removeFromCatalog(ids: ReadonlySet<string>) {
 export interface SeedUserData {
   played: boolean;
   favorite: boolean;
+  /** Thumbs up or down; missing or null without a rating. */
+  liked?: boolean | null;
   positionTicks: number;
   lastPlayed: string | null;
 }

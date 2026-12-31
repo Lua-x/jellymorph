@@ -140,12 +140,14 @@
     "failed": "This could not be saved. Check the connection to the server.",
     "entries": {
       "hero": "Large title picture",
-      "libraries": "Libraries"
+      "libraries": "Libraries",
+      "because": "Because you watched …"
     },
     "actions": {
       "play": "Play",
       "trailer": "Trailer",
       "favorite": "Favorite",
+      "rating": "Thumbs up and down",
       "played": "Mark as watched",
       "edit": "Edit (administrators only)"
     },

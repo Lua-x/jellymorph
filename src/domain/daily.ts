@@ -33,9 +33,14 @@ function random(seed: number): () => number {
   };
 }
 
+/** Numbers in [0, 1) for the day, the same sequence on every device. */
+export function dailyRandom(day: string): () => number {
+  return random(hash(day));
+}
+
 /** `count` different positions below `total` for the day, in the order they were drawn. */
 export function dailyPicks(total: number, count: number, day: string): number[] {
-  const next = random(hash(day));
+  const next = dailyRandom(day);
   const picks: number[] = [];
   const wanted = Math.min(Math.max(count, 0), Math.max(total, 0));
   while (picks.length < wanted) {

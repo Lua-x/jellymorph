@@ -14,10 +14,9 @@ import {
 import type { LayoutEditorList, LayoutEditorModel, LayoutScope } from '@/settings/model';
 import { useUserSettings } from '@/settings/user-settings';
 import { useIsAdmin } from './useAdminAccess';
-import { homeAreaIds, latestLibrariesOf } from './useHome';
+import { useHomeAreas } from './useHome';
 import { useChangeDefaults, useLayoutDefaults, useOwnLayout } from './useLayout';
 import { useNavEntries } from './useNavModel';
-import { useCurrentUser, useLibraries } from './useUser';
 
 function withList(layout: Layout, list: LayoutListId, value: Layout[LayoutListId] | null): Layout {
   const next: Layout = {};
@@ -38,8 +37,7 @@ export function useLayoutEditor(themeDefaults: LayoutDefaults): LayoutEditorMode
   const isAdmin = useIsAdmin();
   const own = useOwnLayout();
   const defaults = useLayoutDefaults();
-  const libraries = useLibraries();
-  const user = useCurrentUser();
+  const homeAreas = useHomeAreas(themeDefaults);
   const navEntries = useNavEntries();
   const [scope, setScope] = useState<LayoutScope>('own');
   const [draft, setDraft] = useState<Layout | null>(null);
@@ -48,11 +46,9 @@ export function useLayoutEditor(themeDefaults: LayoutDefaults): LayoutEditorMode
   const everybody = defaults.status === 'success' ? defaults.data.layout : {};
   const editing: Layout = scope === 'own' ? own : (draft ?? everybody);
 
-  const latestLibraries = latestLibrariesOf(
-    libraries.status === 'success' ? libraries.data : [],
-    user.status === 'success' ? user.data.latestExcludes : [],
+  const libraryNames = new Map(
+    homeAreas.latestLibraries.map((library) => [library.id, library.name]),
   );
-  const libraryNames = new Map(latestLibraries.map((library) => [library.id, library.name]));
   const navLabels = new Map(navEntries.map((entry) => [entry.id, entry.label]));
 
   const label = (list: LayoutListId, id: string): string => {
@@ -63,7 +59,8 @@ export function useLayoutEditor(themeDefaults: LayoutDefaults): LayoutEditorMode
             ns: 'content',
             library: libraryNames.get(id.slice('latest-'.length)) ?? '',
           });
-        if (id === 'hero' || id === 'libraries') return t(`layout.entries.${id}`);
+        if (id === 'hero' || id === 'libraries' || id === 'because')
+          return t(`layout.entries.${id}`);
         return t(`home.sections.${id as 'resume'}`, { ns: 'content' });
       case 'nav':
         return navLabels.get(id) ?? id;
@@ -75,7 +72,7 @@ export function useLayoutEditor(themeDefaults: LayoutDefaults): LayoutEditorMode
   };
 
   const available: Record<LayoutListId, readonly string[]> = {
-    home: homeAreaIds(themeDefaults.home, latestLibraries),
+    home: homeAreas.ids,
     nav: navEntries.map((entry) => entry.id),
     // "Edit" is for administrators only; everybody else never sees it anyway.
     detailActions: themeDefaults.detailActions.filter((id) => id !== 'edit' || isAdmin),
@@ -94,7 +91,8 @@ export function useLayoutEditor(themeDefaults: LayoutDefaults): LayoutEditorMode
   const lists: LayoutEditorList[] = LAYOUT_LISTS.map((list) => {
     // What applies in this scope: the own list falls back to the default for everybody.
     const current = scope === 'own' ? (own[list] ?? everybody[list]) : editing[list];
-    const entries = arrange(available[list], current);
+    const off = list === 'home' ? homeAreas.off : [];
+    const entries = arrange(available[list], current, off);
     return {
       id: list,
       entries: entries.map((entry) => ({
@@ -105,10 +103,10 @@ export function useLayoutEditor(themeDefaults: LayoutDefaults): LayoutEditorMode
       })),
       customized: editing[list] !== undefined,
       move: (from, to) => {
-        change(list, moveEntry(entries, from, to));
+        change(list, moveEntry(current, entries, from, to));
       },
       setHidden: (id, hidden) => {
-        change(list, setEntryHidden(current, id, hidden));
+        change(list, setEntryHidden(current, id, hidden, off));
       },
       reset: () => {
         change(list, null);

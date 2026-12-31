@@ -1,21 +1,14 @@
-import type { TFunction } from 'i18next';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Genre, HomeRow, Library, QueryResult } from '@/domain/types';
+import type { Genre, Library, QueryResult } from '@/domain/types';
 import { paths } from '@/navigation/paths';
 import { AppLink } from '@/ui/AppLink';
 import { JellyImage } from '@/ui/JellyImage';
 import { ThemeSlot } from '../../ThemeSlot';
 import type { HomePageProps } from '../../contract';
-import { homeIsEmpty, splitHero } from '../../default/components/home';
+import { homeIsEmpty, rowTitle, splitHero } from '../../default/components/home';
 import { EmptyState, ErrorState } from '../../default/components/States';
 import styles from './HomePage.module.css';
-
-function sectionTitle(t: TFunction<'content'>, section: HomeRow): string {
-  if (section.kind === 'latest')
-    return t('home.sections.latest', { library: section.library?.name ?? '' });
-  return t(`home.sections.${section.kind}`);
-}
 
 /** Libraries as a row of wide tiles with the name on the picture. */
 function LibraryRow({ libraries }: { libraries: QueryResult<Library[]> }) {
@@ -103,7 +96,7 @@ export function HomePage(props: HomePageProps) {
                   key={section.id}
                   name="Row"
                   props={{
-                    title: sectionTitle(t, section),
+                    title: rowTitle(t, section),
                     items: section.items,
                     variant: 'landscape',
                     seeAll: section.seeAll,

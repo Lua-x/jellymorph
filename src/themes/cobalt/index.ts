@@ -33,6 +33,8 @@ export const theme: ThemeModule = {
   options: {
     layout: {
       ...classicLayout,
+      // The channel tiles below the stage are the theme's own way in.
+      homeHidden: ['latest', 'favorites', 'collections', 'genres'],
       facts: [
         'year',
         'runtime',

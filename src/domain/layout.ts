@@ -9,15 +9,19 @@ export const LAYOUT_LISTS = ['home', 'nav', 'detailActions', 'facts'] as const;
 export type LayoutListId = (typeof LAYOUT_LISTS)[number];
 
 /**
- * Areas of the home page. `latest` stands for one row per library ("New in …"). A theme offers
- * only the areas in its own default order (`LayoutDefaults.home`): `topRated` and `upcoming`
- * came with Onyx (phase 16) and stay out of the other themes.
+ * Areas of the home page. `latest` stands for one row per library ("New in …"), `because` for the
+ * rows that start from a title the user watched or liked (phase 23). A theme offers only the areas
+ * in its own default order (`LayoutDefaults.home`): `topRated` and `upcoming` came with Onyx
+ * (phase 16) and stay out of the other themes.
  */
 export const HOME_AREAS = [
   'hero',
   'libraries',
   'resume',
   'nextUp',
+  'forYou',
+  'because',
+  'discover',
   'latest',
   'favorites',
   'collections',
@@ -27,8 +31,11 @@ export const HOME_AREAS = [
 ] as const;
 export type HomeAreaKind = (typeof HOME_AREAS)[number];
 
-/** Buttons of a detail page. `play` covers play, resume and start over. */
-export const DETAIL_ACTIONS = ['play', 'trailer', 'favorite', 'played', 'edit'] as const;
+/**
+ * Buttons of a detail page. `play` covers play, resume and start over, `rating` the thumbs up and
+ * down.
+ */
+export const DETAIL_ACTIONS = ['play', 'trailer', 'favorite', 'rating', 'played', 'edit'] as const;
 export type DetailActionId = (typeof DETAIL_ACTIONS)[number];
 
 /** Facts a detail page can show about a title. */
@@ -51,15 +58,25 @@ export type FactId = (typeof FACTS)[number];
 /** A theme's own arrangement, used until a user or the administrator sets one. */
 export interface LayoutDefaults {
   home: readonly HomeAreaKind[];
+  /**
+   * Areas of `home` that wait in the settings until somebody switches them on. Counts only for a
+   * theme that offers the recommendations (`forYou`); without them hardly anything would be left.
+   */
+  homeHidden?: readonly HomeAreaKind[];
   detailActions: readonly DetailActionId[];
   /** The facts the theme shows, in its order (facts it never shows are left out). */
   facts: readonly FactId[];
 }
 
-/** One list as saved: an own order (null = the default order) and the hidden entries. */
+/** One list as saved: an own order (null = the default order) and what was switched off or on. */
 export interface ListLayout {
   order: string[] | null;
   hidden: string[];
+  /**
+   * Entries switched on that are off by default. Versions before 1.11 knew none and saved nothing
+   * here: such a list keeps showing everything it does not hide.
+   */
+  shown?: string[];
 }
 
 export type Layout = Partial<Record<LayoutListId, ListLayout>>;
@@ -103,12 +120,18 @@ export function mergeOrder(defaults: readonly string[], saved: readonly string[]
   return [...pinned, ...result.filter((id) => !PINNED.has(id))];
 }
 
-/** All entries in their order, with their visibility. */
+function switchedOn(layout: ListLayout | undefined, off: readonly string[]): readonly string[] {
+  return layout ? (layout.shown ?? off) : [];
+}
+
+/** All entries in their order, with their visibility. `off`: hidden until switched on. */
 export function arrange(
   defaults: readonly string[],
   layout: ListLayout | undefined,
+  off: readonly string[] = [],
 ): LayoutEntry[] {
-  const hidden = new Set(layout?.hidden ?? []);
+  const on = switchedOn(layout, off);
+  const hidden = new Set([...(layout?.hidden ?? []), ...off.filter((id) => !on.includes(id))]);
   return mergeOrder(defaults, layout?.order ?? null).map((id) => ({
     id,
     hidden: hidden.has(id) && canHide(id),
@@ -116,8 +139,12 @@ export function arrange(
 }
 
 /** Only what is shown, in order. */
-export function visibleIds(defaults: readonly string[], layout: ListLayout | undefined): string[] {
-  return arrange(defaults, layout)
+export function visibleIds(
+  defaults: readonly string[],
+  layout: ListLayout | undefined,
+  off: readonly string[] = [],
+): string[] {
+  return arrange(defaults, layout, off)
     .filter((entry) => !entry.hidden)
     .map((entry) => entry.id);
 }
@@ -133,7 +160,12 @@ export function effectiveLayout(own: Layout, everybody: Layout): Layout {
 }
 
 /** A list after moving the entry at `from` to `to` (both indexes in `entries`). */
-export function moveEntry(entries: readonly LayoutEntry[], from: number, to: number): ListLayout {
+export function moveEntry(
+  current: ListLayout | undefined,
+  entries: readonly LayoutEntry[],
+  from: number,
+  to: number,
+): ListLayout {
   const order = entries.map((entry) => entry.id);
   const [moved] = order.splice(from, 1);
   if (moved !== undefined && !PINNED.has(moved)) {
@@ -142,10 +174,7 @@ export function moveEntry(entries: readonly LayoutEntry[], from: number, to: num
   } else if (moved !== undefined) {
     order.splice(from, 0, moved);
   }
-  return {
-    order,
-    hidden: entries.filter((entry) => entry.hidden).map((entry) => entry.id),
-  };
+  return current ? { ...current, order } : { order, hidden: [], shown: [] };
 }
 
 /** A list after showing or hiding one entry; the order stays as it was (null stays null). */
@@ -153,11 +182,15 @@ export function setEntryHidden(
   current: ListLayout | undefined,
   id: string,
   hidden: boolean,
+  off: readonly string[] = [],
 ): ListLayout {
   const others = (current?.hidden ?? []).filter((entry) => entry !== id);
+  const shown = switchedOn(current, off).filter((entry) => entry !== id);
+  const isOff = off.includes(id);
   return {
     order: current?.order ?? null,
-    hidden: hidden && canHide(id) ? [...others, id] : others,
+    hidden: hidden && canHide(id) && !isOff ? [...others, id] : others,
+    shown: !hidden && isOff ? [...shown, id] : shown,
   };
 }
 
@@ -181,9 +214,11 @@ export function parseLayout(raw: unknown): Layout {
     const value = (raw as Record<string, unknown>)[list];
     if (typeof value !== 'object' || value === null) continue;
     const record = value as Record<string, unknown>;
+    const shown = idList(record.shown);
     result[list] = {
       order: record.order === null ? null : idList(record.order),
       hidden: idList(record.hidden) ?? [],
+      ...(shown && { shown }),
     };
   }
   return result;

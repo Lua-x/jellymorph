@@ -12,6 +12,7 @@ import { getShowApi } from '@jellyfin/sdk/lib/utils/api/show-api';
 import { getUserDataApi } from '@jellyfin/sdk/lib/utils/api/user-data-api';
 import { dailyPicks } from '@/domain/daily';
 import { toGenre, toItemDetail, toMediaItem, toSeason, type ImageUrlFactory } from '@/domain/map';
+import { isExplicit } from '@/domain/recommend';
 import type {
   FavoriteGroup,
   FavoriteGroupKind,
@@ -70,7 +71,8 @@ export function libraryItemTypes(kind: LibraryKind): BaseItemKind[] {
 /**
  * The hero's titles of the day (`day` from `dayKey()`): positions drawn per day in the list of
  * candidates sorted by name, so every visit and device that day shows the same titles and their
- * artwork comes from Jellyfin's image cache after the first time (see domain/daily.ts).
+ * artwork comes from Jellyfin's image cache after the first time (see domain/daily.ts). The next
+ * positions stand in for titles with a thumbs down.
  */
 export async function fetchFeatured(
   api: Api,
@@ -90,28 +92,34 @@ export async function fetchFeatured(
     { ...candidates, limit: 1, enableImages: false, enableUserData: false },
     { signal },
   );
-  const titles = await Promise.all(
-    dailyPicks(list.TotalRecordCount ?? 0, count, day).map(async (startIndex) => {
-      const { data } = await library.getItems(
-        {
-          ...cardQuery,
-          ...candidates,
-          fields: [...CARD_FIELDS, 'Taglines', 'MediaStreams'],
-          startIndex,
-          limit: 1,
-        },
-        { signal },
-      );
-      return Promise.all(
-        mapItems(api, data.Items).map(async (item) =>
+  const load = async (startIndex: number) => {
+    const { data } = await library.getItems(
+      {
+        ...cardQuery,
+        ...candidates,
+        fields: [...CARD_FIELDS, 'Taglines', 'MediaStreams'],
+        startIndex,
+        limit: 1,
+      },
+      { signal },
+    );
+    return Promise.all(
+      mapItems(api, data.Items)
+        .filter((item) => item.userData.liked !== false && !isExplicit(item))
+        .map(async (item) =>
           item.kind === 'series'
             ? { ...item, formats: await fetchSeriesFormats(api, item.id, signal) }
             : item,
         ),
-      );
-    }),
-  );
-  return titles.flat();
+    );
+  };
+  const positions = dailyPicks(list.TotalRecordCount ?? 0, count * 4, day);
+  const titles: MediaItem[] = [];
+  while (titles.length < count && positions.length > 0) {
+    const next = positions.splice(0, count - titles.length);
+    titles.push(...(await Promise.all(next.map(load))).flat());
+  }
+  return titles;
 }
 
 /** A series has no file of its own: its first episode speaks for it. Only a label, never fails. */
@@ -190,6 +198,16 @@ export async function fetchUpcoming(api: Api, signal?: AbortSignal): Promise<Med
   return mapItems(api, data.Items);
 }
 
+/** The cards of titles known by id; the server decides about their order. */
+export async function fetchTitles(
+  api: Api,
+  ids: readonly string[],
+  signal?: AbortSignal,
+): Promise<MediaItem[]> {
+  const { data } = await getLibraryApi(api).getItems({ ...cardQuery, ids: [...ids] }, { signal });
+  return mapItems(api, data.Items);
+}
+
 export async function fetchLatest(
   api: Api,
   libraryId: string,
@@ -247,7 +265,10 @@ export async function fetchGenres(api: Api, signal?: AbortSignal): Promise<Genre
   return (data.Items ?? []).map((genre) => toGenre(genre, urls));
 }
 
-/** Random titles of one library for the picker wheel, and how many it has to draw from. */
+/**
+ * Random titles of one library for the picker wheel, and how many it has to draw from. Titles with
+ * a thumbs down never come up; the total still counts them, as only the server knows it.
+ */
 export async function fetchRandomTitles(
   api: Api,
   library: Pick<Library, 'id' | 'kind'>,
@@ -269,7 +290,10 @@ export async function fetchRandomTitles(
     },
     { signal },
   );
-  return { items: mapItems(api, data.Items), total: data.TotalRecordCount ?? 0 };
+  return {
+    items: mapItems(api, data.Items).filter((item) => item.userData.liked !== false),
+    total: data.TotalRecordCount ?? 0,
+  };
 }
 
 export type SortField = 'name' | 'dateAdded' | 'year' | 'rating';
@@ -487,9 +511,10 @@ export async function fetchFavorites(api: Api, signal?: AbortSignal): Promise<Fa
 export interface UserDataUpdate {
   favorite?: boolean;
   played?: boolean;
+  liked?: boolean | null;
 }
 
-/** Applies a favorite/played change on the server and returns the new user data. */
+/** Applies a change of the favorite, played or rating state and returns the new user data. */
 export async function updateUserData(
   api: Api,
   itemId: string,
@@ -512,6 +537,13 @@ export async function updateUserData(
       positionTicks: data.PlaybackPositionTicks ?? 0,
       unplayedCount: data.UnplayedItemCount ?? null,
     };
+  }
+  if (change.liked !== undefined) {
+    const { data } =
+      change.liked === null
+        ? await userData.deleteUserItemRating({ itemId })
+        : await userData.updateUserItemRating({ itemId, likes: change.liked });
+    return { liked: data.Likes ?? null };
   }
   return {};
 }

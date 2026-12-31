@@ -195,6 +195,25 @@ export function createContentHandlers(state: MockState, authed: Authed) {
       }),
     ),
     http.post(
+      '*/UserItems/:itemId/Rating',
+      authed((user, request, params) => {
+        const item = itemsById.get(params.itemId ?? '');
+        if (!item) return notFound();
+        const likes = new URL(request.url).searchParams.get('likes');
+        library.set(user.id, item.id, { liked: likes === null ? null : likes === 'true' });
+        return HttpResponse.json(userDataDto(library, user.id, item));
+      }),
+    ),
+    http.delete(
+      '*/UserItems/:itemId/Rating',
+      authed((user, _request, params) => {
+        const item = itemsById.get(params.itemId ?? '');
+        if (!item) return notFound();
+        library.set(user.id, item.id, { liked: null });
+        return HttpResponse.json(userDataDto(library, user.id, item));
+      }),
+    ),
+    http.post(
       '*/UserPlayedItems/:itemId',
       authed((user, _request, params) => {
         const item = itemsById.get(params.itemId ?? '');

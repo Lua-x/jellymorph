@@ -13,6 +13,7 @@ import { ExpandableText } from '../../default/components/Expandable';
 import { FormatLabels } from '../../default/components/FormatLabels';
 import { Icon } from '../../default/components/icons';
 import { episodeCode, ratingText, runtimeText, yearText } from '../../default/components/meta';
+import { RatingButtons } from '../../default/components/RatingButtons';
 import { OnyxButton } from './OnyxButton';
 import styles from './DetailHeader.module.css';
 
@@ -125,6 +126,12 @@ export function DetailHeader({
         onClick={() => {
           actions.toggleFavorite(item);
         }}
+      />
+    ),
+    rating: (
+      <RatingButtons
+        item={item}
+        renderButton={(props) => <OnyxButton variant="round" size="lg" {...props} />}
       />
     ),
     played: (

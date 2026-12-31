@@ -15,6 +15,7 @@ import { episodeCode, ratingText, runtimeText, yearText } from '../../default/co
 import styles from './DetailHeader.module.css';
 import { HorizonButton } from './HorizonButton';
 import { ExpandableText } from '../../default/components/Expandable';
+import { RatingButtons } from '../../default/components/RatingButtons';
 
 /** "Play" or "Resume from …", plus "Start over" for a started video. */
 function PlayButtons({
@@ -125,6 +126,12 @@ export function DetailHeader({
         onClick={() => {
           actions.toggleFavorite(item);
         }}
+      />
+    ),
+    rating: (
+      <RatingButtons
+        item={item}
+        renderButton={(props) => <HorizonButton variant="round" size="lg" {...props} />}
       />
     ),
     played: (

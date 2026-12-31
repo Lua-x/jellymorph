@@ -15,6 +15,7 @@ import { episodeCode, ratingText, runtimeText, yearText } from '../../default/co
 import styles from './DetailStage.module.css';
 import { GlassButton } from './GlassButton';
 import { ExpandableText } from '../../default/components/Expandable';
+import { RatingButtons } from '../../default/components/RatingButtons';
 
 /** "Play" or "Resume from …", plus "Start over" for a started video. */
 function PlayButtons({
@@ -115,6 +116,12 @@ export function DetailStage({
         onClick={() => {
           actions.toggleFavorite(item);
         }}
+      />
+    ),
+    rating: (
+      <RatingButtons
+        item={item}
+        renderButton={(props) => <GlassButton variant="round" size="lg" onImage {...props} />}
       />
     ),
     played: (

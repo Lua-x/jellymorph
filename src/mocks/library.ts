@@ -121,9 +121,14 @@ export function userDataDto(library: UserLibrary, userId: string, item: MockItem
     ItemId: item.id,
     Played: isPlayed(library, userId, item),
     IsFavorite: data.favorite,
+    Likes: data.liked ?? null,
     PlaybackPositionTicks: data.positionTicks,
     PlayedPercentage:
-      runtime > 0 && data.positionTicks > 0 ? (data.positionTicks / runtime) * 100 : null,
+      children.length > 0
+        ? (1 - unplayed / children.length) * 100
+        : runtime > 0 && data.positionTicks > 0
+          ? (data.positionTicks / runtime) * 100
+          : null,
     PlayCount: data.played ? 1 : 0,
     LastPlayedDate: data.lastPlayed,
     UnplayedItemCount: children.length > 0 ? unplayed : null,

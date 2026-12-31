@@ -235,12 +235,15 @@ function checkOptions(value: unknown): Parsed<Partial<ThemeOptions>> {
     if (!layout) return fail('"options.layout" must be an object');
     const home = layoutList(layout.home, HOME_AREAS, 'home');
     if (!home.ok) return home;
+    const homeHidden = layoutList(layout.homeHidden ?? [], HOME_AREAS, 'homeHidden');
+    if (!homeHidden.ok) return homeHidden;
     const detailActions = layoutList(layout.detailActions, DETAIL_ACTIONS, 'detailActions');
     if (!detailActions.ok) return detailActions;
     const facts = layoutList(layout.facts, FACTS, 'facts');
     if (!facts.ok) return facts;
     options.layout = {
       home: home.value,
+      homeHidden: homeHidden.value,
       detailActions: detailActions.value,
       facts: facts.value,
     } satisfies LayoutDefaults;

@@ -7,6 +7,11 @@ import type { SessionKey } from '@/api/session-store';
 const user = ({ serverId, userId }: SessionKey) => [serverId, userId] as const;
 
 export const queryKeys = {
+  /**
+   * What the recommendations are made from. Not below `user(key)`: every live update would load
+   * this large list again. Ratings are patched into it (useMediaActions), the rest comes with age.
+   */
+  taste: ({ serverId, userId }: SessionKey) => ['taste', serverId, userId] as const,
   fixedServer: (url: string) => ['fixedServer', url] as const,
   publicProfiles: (serverId: string) => ['server', serverId, 'publicProfiles'] as const,
   quickConnectEnabled: (serverId: string) => ['server', serverId, 'quickConnectEnabled'] as const,
@@ -23,6 +28,7 @@ export const queryKeys = {
   latest: (key: SessionKey, libraryId: string) => [...user(key), 'latest', libraryId] as const,
   favoritesPreview: (key: SessionKey) => [...user(key), 'favoritesPreview'] as const,
   collections: (key: SessionKey) => [...user(key), 'collections'] as const,
+  titles: (key: SessionKey, ids: readonly string[]) => [...user(key), 'titles', ids] as const,
   topRated: (key: SessionKey) => [...user(key), 'topRated'] as const,
   upcoming: (key: SessionKey) => [...user(key), 'upcoming'] as const,
   genres: (key: SessionKey) => [...user(key), 'genres'] as const,

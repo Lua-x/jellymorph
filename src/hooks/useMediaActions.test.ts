@@ -4,6 +4,7 @@ import { isPlayable, patchUserData } from './useMediaActions';
 const userData = {
   played: false,
   favorite: false,
+  liked: null,
   progress: null,
   positionTicks: 0,
   unplayedCount: null,

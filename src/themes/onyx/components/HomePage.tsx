@@ -1,22 +1,15 @@
-import type { TFunction } from 'i18next';
 import { useId, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Genre, HomeRow, Library, MediaItem, QueryResult } from '@/domain/types';
+import type { Genre, Library, MediaItem, QueryResult } from '@/domain/types';
 import { linkTo, paths } from '@/navigation/paths';
 import { AppLink } from '@/ui/AppLink';
 import { JellyImage } from '@/ui/JellyImage';
 import { ThemeSlot } from '../../ThemeSlot';
 import type { HomePageProps } from '../../contract';
-import { homeIsEmpty, splitHero } from '../../default/components/home';
+import { homeIsEmpty, rowTitle, splitHero } from '../../default/components/home';
 import { cardTitle, yearText } from '../../default/components/meta';
 import { EmptyState, ErrorState } from '../../default/components/States';
 import styles from './HomePage.module.css';
-
-function sectionTitle(t: TFunction<'content'>, section: HomeRow): string {
-  if (section.kind === 'latest')
-    return t('home.sections.latest', { library: section.library?.name ?? '' });
-  return t(`home.sections.${section.kind}`);
-}
 
 /** ←/→ move between the entries of a row; the list itself never takes focus. */
 function onTrackKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -167,11 +160,7 @@ export function HomePage(props: HomePageProps) {
               return <GenreList key={section.id} genres={section.genres} />;
             case 'topRated':
               return (
-                <RankedRow
-                  key={section.id}
-                  title={sectionTitle(t, section)}
-                  items={section.items}
-                />
+                <RankedRow key={section.id} title={rowTitle(t, section)} items={section.items} />
               );
             default:
               return (
@@ -179,7 +168,7 @@ export function HomePage(props: HomePageProps) {
                   key={section.id}
                   name="Row"
                   props={{
-                    title: sectionTitle(t, section),
+                    title: rowTitle(t, section),
                     items: section.items,
                     variant: 'landscape',
                     seeAll: section.seeAll,

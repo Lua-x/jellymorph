@@ -120,6 +120,8 @@ export type ItemKind =
 export interface UserItemData {
   played: boolean;
   favorite: boolean;
+  /** Thumbs up, thumbs down, or null without a rating (since 1.11). */
+  liked: boolean | null;
   /** Watched share 0..1 of a started item, null when not started. */
   progress: number | null;
   positionTicks: number;
@@ -228,7 +230,16 @@ export interface Genre {
 }
 
 export type HomeSectionKind =
-  'resume' | 'nextUp' | 'latest' | 'favorites' | 'collections' | 'topRated' | 'upcoming';
+  | 'resume'
+  | 'nextUp'
+  | 'forYou'
+  | 'because'
+  | 'discover'
+  | 'latest'
+  | 'favorites'
+  | 'collections'
+  | 'topRated'
+  | 'upcoming';
 
 /**
  * An area of the home page, in the order the user sees them (phase 14: arranged in the
@@ -244,6 +255,8 @@ export type HomeSection =
       kind: HomeSectionKind;
       /** Set for "latest" sections. */
       library: Library | null;
+      /** Set for "because" sections: the title they start from, watched or liked by the user. */
+      because?: { name: string; liked: boolean };
       items: QueryResult<MediaItem[]>;
       /** Link to the full list, when there is one. */
       seeAll: string | null;

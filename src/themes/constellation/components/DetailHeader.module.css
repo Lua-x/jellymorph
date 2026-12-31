@@ -98,12 +98,14 @@
   font-size: 0.8125rem;
 }
 
+/* A little past the text where the buttons need it: a single one in the next line looks lost. */
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  max-width: 100%;
+  width: max-content;
+  max-width: 130%;
   margin: 0.25rem 0;
 }
 
@@ -121,6 +123,10 @@
 }
 
 @media (max-width: 47.99rem) {
+  .actions {
+    max-width: 100%;
+  }
+
   .header {
     display: block;
     min-height: 0;

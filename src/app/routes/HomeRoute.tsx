@@ -9,7 +9,7 @@ export function HomeRoute() {
   const { t } = useTranslation();
   const { heroItemCount, layout } = useThemeOptions();
   useDocumentTitle(t('nav.home'));
-  const sections = useHomeSections(layout.home);
+  const sections = useHomeSections(layout);
   const hero = useFeatured(
     heroItemCount,
     sections.some((section) => section.kind === 'hero'),

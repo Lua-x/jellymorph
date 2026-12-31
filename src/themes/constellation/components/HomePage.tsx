@@ -1,21 +1,14 @@
-import type { TFunction } from 'i18next';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Genre, HomeRow, QueryResult } from '@/domain/types';
+import type { Genre, QueryResult } from '@/domain/types';
 import { paths } from '@/navigation/paths';
 import { AppLink } from '@/ui/AppLink';
 import { ThemeSlot } from '../../ThemeSlot';
 import type { HomePageProps } from '../../contract';
-import { homeIsEmpty, splitHero } from '../../default/components/home';
+import { homeIsEmpty, rowTitle, splitHero } from '../../default/components/home';
 import { EmptyState } from '../../default/components/States';
 import styles from './HomePage.module.css';
 import { Tiles } from './Tiles';
-
-function sectionTitle(t: TFunction<'content'>, section: HomeRow): string {
-  if (section.kind === 'latest')
-    return t('home.sections.latest', { library: section.library?.name ?? '' });
-  return t(`home.sections.${section.kind}`);
-}
 
 function GenreList({ genres }: { genres: QueryResult<Genre[]> }) {
   const { t } = useTranslation('content');
@@ -82,7 +75,7 @@ export function HomePage(props: HomePageProps) {
                   key={section.id}
                   name="Row"
                   props={{
-                    title: sectionTitle(t, section),
+                    title: rowTitle(t, section),
                     items: section.items,
                     variant: 'landscape',
                     seeAll: section.seeAll,

@@ -13,6 +13,8 @@ import {
  * and facts; administrators set a default for everybody, which own arrangements override.
  */
 
+test.use({ everyHomeArea: false });
+
 async function openArrangement(page: Page) {
   await openUserMenu(page);
   await page.getByRole('link', { name: 'Einstellungen' }).click();
@@ -67,12 +69,14 @@ async function moveToTop(list: Locator, name: string) {
   throw new Error(`${name} did not reach the top`);
 }
 
-async function hide(list: Locator, name: string) {
+async function hide(list: Locator, name: string, hidden = true) {
   const toggle = list.getByRole('button', { name: `„${name}“ anzeigen` });
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toHaveAttribute('aria-pressed', String(hidden));
   await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(toggle).toHaveAttribute('aria-pressed', String(!hidden));
 }
+
+const show = (list: Locator, name: string) => hide(list, name, false);
 
 test.describe('own arrangement', () => {
   test.beforeEach(async ({ page }) => {
@@ -82,7 +86,8 @@ test.describe('own arrangement', () => {
   test('home areas can be hidden and moved, and that sticks', async ({ page }) => {
     const before = await homeOrder(page);
     expect(before).toContain('Weiterschauen');
-    expect(before.indexOf('Deine Favoriten')).toBeGreaterThan(before.indexOf('Weiterschauen'));
+    // Areas beyond what to watch next wait in the settings.
+    expect(before).not.toContain('Deine Favoriten');
 
     await openArrangement(page);
     const home = list(page, 'Startseite');
@@ -90,6 +95,7 @@ test.describe('own arrangement', () => {
     await expect(home.locator(':scope > li').first()).toContainText('Großes Titelbild');
     await expect(home.getByRole('button', { name: '„Großes Titelbild“ nach oben' })).toHaveCount(0);
     await hide(home, 'Weiterschauen');
+    await show(home, 'Deine Favoriten');
     await moveToTop(home, 'Deine Favoriten');
     await expect(
       page.getByText('„Deine Favoriten“ steht jetzt an Stelle 2 von', { exact: false }),
@@ -152,7 +158,7 @@ test.describe('own arrangement', () => {
     const home = list(page, 'Startseite');
     const rows = home.locator(':scope > li');
     const names = await entryNames(home);
-    const from = names.indexOf('Genres');
+    const from = names.indexOf('Entdecken');
     // Mouse coordinates are window coordinates: the whole list has to be on screen.
     await home.evaluate((element) => {
       element.scrollIntoView({ block: 'center' });
@@ -166,21 +172,23 @@ test.describe('own arrangement', () => {
     await page.mouse.down();
     await page.mouse.move(start.x + 10, end.y + 4, { steps: 12 });
     await page.mouse.up();
-    expect((await entryNames(home))[1]).toBe('Genres');
-    expect((await homeOrder(page))[0]).toBe('Genres');
+    expect((await entryNames(home))[1]).toBe('Entdecken');
+    expect((await homeOrder(page))[0]).toBe('Entdecken');
   });
 
   test('the arrangement applies in every theme', async ({ page }) => {
     await openArrangement(page);
+    await show(list(page, 'Startseite'), 'Genres');
     await moveToTop(list(page, 'Startseite'), 'Genres');
-    await chooseTheme(page, 'Crimson', 'crimson');
-    expect((await homeOrder(page))[0]).toBe('Genres');
-    await chooseTheme(page, 'Cobalt', 'cobalt');
-    expect((await homeOrder(page))[0]).toBe('Genres');
-    await chooseTheme(page, 'Onyx', 'onyx');
-    expect((await homeOrder(page))[0]).toBe('Genres');
-    await chooseTheme(page, 'Moon', 'moon');
-    expect((await homeOrder(page))[0]).toBe('Genres');
+    for (const [name, id] of [
+      ['Crimson', 'crimson'],
+      ['Cobalt', 'cobalt'],
+      ['Onyx', 'onyx'],
+      ['Moon', 'moon'],
+    ] as const) {
+      await chooseTheme(page, name, id);
+      expect((await homeOrder(page))[0], name).toBe('Genres');
+    }
   });
 
   test('the arrangement section is accessible', async ({ page }) => {
@@ -195,12 +203,12 @@ test('the default for everybody applies until a user arranges the list', async (
   await openArrangement(page);
   await page.getByRole('radio', { name: 'Alle (Vorgabe)' }).click();
   const home = list(page, 'Startseite');
-  await hide(home, 'Genres');
+  await show(home, 'Genres');
   await expect(page.getByText('Die Vorgabe hat ungespeicherte Änderungen.')).toBeVisible();
   await page.getByRole('button', { name: 'Für alle speichern' }).click();
   await expect(page.getByText('Für 4 Benutzer gespeichert.')).toBeVisible();
   // Alex's own view follows the default too.
-  expect(await homeOrder(page)).not.toContain('Genres');
+  expect(await homeOrder(page)).toContain('Genres');
 
   await openUserMenu(page);
   await page.getByRole('button', { name: 'Profil wechseln' }).click();
@@ -208,15 +216,13 @@ test('the default for everybody applies until a user arranges the list', async (
   await page.getByLabel('Passwort', { exact: true }).fill('demo');
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   await expectSignedIn(page, 'Mika');
-  expect(await homeOrder(page)).not.toContain('Genres');
+  expect(await homeOrder(page)).toContain('Genres');
 
   // Mika has no default to edit, only an own arrangement, and it wins.
   await openArrangement(page);
   await expect(page.getByRole('radio', { name: 'Alle (Vorgabe)' })).toHaveCount(0);
   const own = list(page, 'Startseite');
   await expect(page.getByText('Folgt der Vorgabe').first()).toBeVisible();
-  const genres = own.getByRole('button', { name: '„Genres“ anzeigen' });
-  await expect(genres).toHaveAttribute('aria-pressed', 'false');
-  await genres.click();
-  expect(await homeOrder(page)).toContain('Genres');
+  await hide(own, 'Genres');
+  expect(await homeOrder(page)).not.toContain('Genres');
 });

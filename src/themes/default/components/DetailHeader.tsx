@@ -14,6 +14,7 @@ import { ExpandableText, ShortList, TrackList } from './Expandable';
 import styles from './DetailHeader.module.css';
 import { Icon } from './icons';
 import { MetaLine } from './MetaLine';
+import { RatingButtons } from './RatingButtons';
 
 /** "Play", or "Resume from …" plus "Start over" for a started video. */
 export function PlayActions({
@@ -124,6 +125,12 @@ export function DetailHeader({
       >
         {item.userData.favorite ? t('actions.unfavorite') : t('actions.favorite')}
       </Button>
+    ),
+    rating: (
+      <RatingButtons
+        item={item}
+        renderButton={(props) => <Button variant="secondary" size="lg" {...props} />}
+      />
     ),
     played: (
       <Button

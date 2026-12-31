@@ -16,6 +16,7 @@ import { arrangeFields, type DataField } from './itemFields';
 import { NeonButton } from './NeonButton';
 import { ScrambleText } from './ScrambleText';
 import { ExpandableText, ShortList, TrackList } from '../../default/components/Expandable';
+import { RatingButtons } from '../../default/components/RatingButtons';
 
 /** "Play", or "Resume from …" plus "Start over" for a started video. */
 export function PlayActions({
@@ -184,6 +185,12 @@ export function DossierHeader({
       >
         {item.userData.favorite ? t('actions.unfavorite') : t('actions.favorite')}
       </NeonButton>
+    ),
+    rating: (
+      <RatingButtons
+        item={item}
+        renderButton={(props) => <NeonButton variant="ghost" size="lg" {...props} />}
+      />
     ),
     played: (
       <NeonButton
