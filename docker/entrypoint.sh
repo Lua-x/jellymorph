@@ -96,7 +96,8 @@ if [ -z "$jellyfin_url$proxy_target" ] && [ "$demo_mode" = false ] && grep -q " 
   fi
   if [ -z "$proxy_target" ]; then
     setup=true
-    if [ ! -w "$config_dir" ]; then
+    # Tried out: BusyBox's -w only reads the mode and takes a read-only volume for writable.
+    if ! { touch "$config_dir/server.new" && rm "$config_dir/server.new"; } 2> /dev/null; then
       fail "$config_dir must be writable to keep the server chosen in the app: use a named volume (e.g. jellymorph-config:/config); a host folder must belong to the container's user (UID 101)."
     fi
   fi
