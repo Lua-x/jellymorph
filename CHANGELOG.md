@@ -2,6 +2,21 @@
 
 All notable changes to Jellymorph. Versions follow [Semantic Versioning](https://semver.org/). The release notes on GitHub are also generated automatically from the commits.
 
+## 1.11.0 – 2026-12-31
+
+A home page that comes down to what to watch next, with recommendations that learn from you.
+
+### New
+
+- **Recommendations on the home page of every theme:** "For you", up to two rows "Because you watched …" or "Because you liked …", and "Discover". They are made on your device from your own library: from what you have watched, your favorites and your ratings. No other service takes part. Of a film series only the next part comes up, films for children and films for adults stay apart, and pornographic titles are never recommended. The titles change once a day instead of on every visit, so sleeping disks wake up as rarely as possible.
+- **Thumbs up and thumbs down** on the detail pages of films and series, stored per user in Jellyfin. A title with a thumbs down no longer comes up, neither in the recommendations nor on the title stage or the picker wheel. Its closest relatives stay out of the recommendations too, unless they are closer to something you like. Pressing the thumb again takes the rating back.
+- **A picture behind the picker wheel:** the backdrop of the title it stopped at, and one from your library before the first spin.
+- For theme authors: the home areas `forYou`, `because` and `discover`, the option `layout.homeHidden` and the button `rating` on detail pages, with `rowTitle` and `RatingButtons` in the plugin interface. A plugin theme that draws its own home page but leaves the arrangement to Classic receives the new areas too; `rowTitle` writes their headings.
+
+### Changed
+
+- **The home page starts with less:** title picture, continue watching, next up and the recommendations. Library tiles, "New in …", favorites, collections and genres can be switched on with the eye in _Settings → Arrangement_. Cobalt and Constellation keep their tiles and Onyx its ranking, and on phones the library tiles stay, because the bar there has no room for the libraries. A home page you have arranged yourself keeps everything it showed.
+
 ## 1.10.0 – 2026-12-31
 
 Logos instead of text for the format labels, with files of your own.

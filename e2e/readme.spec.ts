@@ -9,7 +9,7 @@ import { chooseTheme, signInAs, waitForVisibleImages } from './helpers';
 
 const OUTPUT = join(import.meta.dirname, '..', 'docs', 'screenshots');
 
-test.use({ viewport: { width: 1280, height: 800 } });
+test.use({ viewport: { width: 1280, height: 800 }, everyHomeArea: false });
 
 async function settle(page: Page) {
   await page.mouse.move(1279, 799);
@@ -70,7 +70,7 @@ test.describe('README pictures @readme', () => {
     await chooseTheme(page, 'Crimson', 'crimson');
     await home(page, 'crimson');
     const card = page
-      .getByRole('region', { name: 'Neu in Filme', exact: true })
+      .getByRole('region', { name: 'Für dich', exact: true })
       .getByRole('list')
       .getByRole('link')
       .nth(1);
@@ -105,7 +105,7 @@ test.describe('README pictures @readme', () => {
     await chooseTheme(page, 'Horizon', 'horizon');
     await home(page, 'horizon');
     const card = page
-      .getByRole('region', { name: 'Neu in Filme', exact: true })
+      .getByRole('region', { name: 'Für dich', exact: true })
       .getByRole('list')
       .getByRole('link')
       .nth(1);

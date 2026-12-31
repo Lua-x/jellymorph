@@ -151,7 +151,8 @@ On start, the container writes `config.js` (`window.__APP_CONFIG__`). The app re
 ### Home page (same content, arrangement per theme)
 
 - Hero/featured with backdrop and title logo
-- Continue watching, next up, recently added per library, favorites, genres, collections
+- Continue watching and next up, then recommendations (since 2026-12-31): "For you", "Because you watched …" and "Discover", made from the user's own library, from what they have watched and from their thumbs up and down
+- Off from the start and switched on in the arrangement (since 2026-12-31): library tiles, recently added per library, favorites, genres, collections. A theme keeps the areas its look is built on, phones keep the library tiles.
 - Respect the user's library order and hidden libraries
 
 ### Libraries
@@ -164,6 +165,7 @@ On start, the container writes `config.js` (`window.__APP_CONFIG__`). The app re
 
 - Movie: backdrop, logo, metadata (year, runtime, rating, community rating, genres), overview, cast, available audio/subtitle tracks, play/resume/from the start, local trailer, favorite, mark as played, similar titles
 - Series: season selection, episode list with progress, next episode highlighted
+- Thumbs up and thumbs down for movies and series (added 2026-12-31), stored per user in Jellyfin. A title with a thumbs down comes up neither in the recommendations nor on the title stage nor on the picker wheel.
 - Format labels (added 2026-12-30): what the file really offers in picture and sound (4K, Dolby Vision, HDR10+, Dolby Atmos, DTS:X, 5.1 …), as plain text; on the title stage too. The formats' logos are never part of the project, but administrators can choose files of their own that take the place of the text for everybody (since 2026-12-31)
 
 ### Search
@@ -174,6 +176,7 @@ On start, the container writes `config.js` (`window.__APP_CONFIG__`). The app re
 
 - A page of its own in the navigation for when nobody knows what to watch: choose the libraries that take part (none chosen = all of them), spin the wheel, play the random title it stops at
 - Every spin draws from all titles of these libraries, each with the same chance; "Unwatched only" leaves out what has been watched and is remembered per user
+- Behind the page lies the backdrop of the drawn title, before the first spin that of a title of the day (since 2026-12-31)
 - Usable with a remote control; with reduced motion the title appears at once
 
 ### Player
@@ -376,6 +379,7 @@ From here on: phase n → next minor version (1.x.0), bug fixes as a patch (1.x.
 - [x] Phase 20 – Picker wheel (§5): a page that draws a random title from the chosen libraries, in every theme → v1.8.0 _(user request and done 2026-12-23; the user asked for the release on GitHub the same day)_
 - [x] Phase 21 – Compact look and format labels (§5): sizes in every theme, Glass more restrained, labels such as Dolby Vision and Dolby Atmos on the title stage and the detail pages → v1.9.0 _(user request and done 2026-12-30, released with 1.10.0)_
 - [x] Phase 22 – Logos for the format labels (§5): administrators choose files of their own, which take the place of the text for everybody and in every theme → v1.10.0 _(user request and done 2026-12-31, released on GitHub on the user's OK the same day)_
+- [x] Phase 23 – A home page about what to watch next (§5): recommendations from the user's own library, thumbs up and down, fewer areas from the start, the drawn title's picture behind the picker wheel → v1.11.0 _(user request and done 2026-12-31, released on GitHub on the user's word the same day)_
 
 Apps for every platform are planned since 2026-12-10 (user decision), starting with the desktop; this replaces the decision of 2026-10-14. Not planned: SSO.
 
@@ -626,6 +630,16 @@ Claude Code records important architecture decisions and deviations here, with r
   - **Tests:** `e2e/format-logos.spec.ts` (desktop and mobile, with made-up shapes: several files, unknown and broken ones, another user sees them, no section for non-admins, the arrangement stays, removing brings the text back, Neon Grid and Moon, axe), unit tests for the file names and for what counts as a stored logo.
   - **Checked on the real library** with every write caught before it left the app: five logos through the real file dialog, "The Batman" with Dolby Vision and Dolby Atmos, "Jurassic World" with HDR10 and DTS:X; nothing was stored on the server.
 - **2026-12-31 – 1.9.0 and 1.10.0 on GitHub** (user decision, after asking whether the logos would be part of it): both go out as `v1.10.0`, and Claude sets this tag as well; 1.9.0 gets none of its own. Checked before the push: no piece of the five logo drawings is in the new commits, the web build or the Windows app, and the README pictures show the text labels.
+- **2026-12-31 – Phase 23, a home page about what to watch next** (user request: the picker wheel looked empty; the home page should only bring continue watching and something to discover, plus an algorithm that recommends titles from what was watched, with likes and dislikes; details in architecture.md §6.4):
+  - **Calculated on the device, from the user's own library alone:** no foreign service, no new dependency, no other users. One request for all titles (about 1.5 KB each, without pictures), then `domain/recommend.ts` compares genres, tags, studios, decade and film series, rare ones counting more. A thumb therefore takes effect at once.
+  - **Ratings in Jellyfin** (`UserItemDataDto.Likes`, `POST` and `DELETE /UserItems/{id}/Rating`, checked in the SDK), so they apply on every device and need no store of our own. Films and series only: an episode is not what a recommendation is about.
+  - **Tuned on a real library** (read-only): the first version put films for children next to ones for grown-ups and showed four parts of the same film series, and TMDB's collection id was missing or wrong for many films. Now the age rating counts, a series brings only its next part, and the beginning of the name stands in for a missing collection. The row "Because you watched …" starts with the title watched last. As a precaution for shared screens, pornographic titles are never suggested, neither in the rows nor on the title stage.
+  - **Fewer areas from the start, nothing taken away:** `LayoutDefaults.homeHidden` lists what waits in the settings. An arrangement saved before 1.11 has no `shown` list and keeps everything it showed. Cobalt and Constellation keep their tiles and Onyx its ranking, because their pages are built around them; phones keep the library tiles, because their bar has no room for the libraries. Areas that are off are no longer loaded.
+  - **Sleeping disks** (1.4.1): the recommendations change once a day like the titles of the stage, not on every visit. The picture behind the wheel is a title of the day until something is drawn.
+  - **The picture behind the wheel** is one fixed layer in Classic's `PickerPage` for every theme, at 35 % and calmer behind the texts on the left, so everything keeps 4.5:1 even over a white picture (measured in every theme). It fades out while the wheel turns, so it does not give the result away.
+  - **Found while testing:** axe does not know the browser's top layer and took the bar at the bottom of phones for the one in front of the edit menu; the test now moves the menu away from it. The specs that look at every home area start with an old default for everybody (`everyHomeArea` in `e2e/fixtures.ts`).
+  - **Tests:** `e2e/recommendations.spec.ts` (desktop and mobile: the areas of every theme, thumbs with axe, nothing twice and nothing watched, a thumbs down with its effect and back), the picture in `e2e/picker.spec.ts`, switching areas on in `e2e/layout.spec.ts`, unit tests for the recommendations and the arrangement.
+  - **On GitHub the same day** as `v1.11.0`, on the user's word ("push and set the tag when you are done"), so Claude sets this tag as well. It also brings the Mac app that 1.10.0 lacks: GitHub had no free Mac during that run.
 - **2026-10-07 – MSW 3 through the Vite plugin `msw/vite` in `worker-only` mode.** It serves `mockServiceWorker.js` in the dev server and puts it into `dist/` on build. The file is therefore not in the repo and always matches the installed MSW version. It is started through the stable `setupWorker` API, not the experimental `virtual:msw`.
 
 - **2026-10-07 – SDK 1.0.0 despite the minimum version 10.10.** `@jellyfin/sdk` 1.0.0 is generated against the OpenAPI of Jellyfin 12.0 (classes renamed, e.g. `ItemsApi` → `LibraryApi`, `PlaystateApi` → `SessionApi`). A comparison of all endpoint paths with SDK 0.11.0 (= Jellyfin 10.10) shows: every path the client needs exists unchanged in 10.10. The SDK's `MINIMUM_VERSION` is still 10.10.0. Details: docs/architecture.md §1.2.

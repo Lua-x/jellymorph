@@ -95,18 +95,18 @@ export const theme: ThemeModule = {
 
 A theme does not have to provide any slot. Whatever is missing comes from Classic. Classic implements every slot and uses only the shared tokens, which is why its components automatically match the colors, fonts and radii of the active theme.
 
-| Slot                                                | Task                                                                    |
-| --------------------------------------------------- | ----------------------------------------------------------------------- |
-| `AppShell`                                          | Frame: header, navigation, user menu, content (`children`)              |
-| `LoginPage`, `ProfileSelect`                        | Sign-in (server, password, Quick Connect) and profile picker            |
-| `HomePage`, `Hero`, `Row`, `MediaCard`              | Home page and its building blocks                                       |
-| `LibraryPage`                                       | Library, genre, collection, person (virtualized grid)                   |
-| `ItemDetailPage`, `SeriesPage`                      | Detail pages for movies, episodes and series                            |
-| `SearchPage`, `FavoritesPage`                       | Search and favorites                                                    |
-| `PickerPage`                                        | The picker wheel: libraries, unwatched only, the wheel, the drawn title |
-| `SettingsPage`                                      | Settings with theme picker and live preview                             |
-| `PlayerOverlay`, `ResumePrompt`                     | Everything above the video and the question "Resume or restart?"        |
-| `Toast`, `LoadingState`, `EmptyState`, `ErrorState` | Feedback and states                                                     |
+| Slot                                                | Task                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `AppShell`                                          | Frame: header, navigation, user menu, content (`children`)                                              |
+| `LoginPage`, `ProfileSelect`                        | Sign-in (server, password, Quick Connect) and profile picker                                            |
+| `HomePage`, `Hero`, `Row`, `MediaCard`              | Home page and its building blocks                                                                       |
+| `LibraryPage`                                       | Library, genre, collection, person (virtualized grid)                                                   |
+| `ItemDetailPage`, `SeriesPage`                      | Detail pages for movies, episodes and series                                                            |
+| `SearchPage`, `FavoritesPage`                       | Search and favorites                                                                                    |
+| `PickerPage`                                        | The picker wheel: libraries, unwatched only, the wheel, the drawn title and its picture behind the page |
+| `SettingsPage`                                      | Settings with theme picker and live preview                                                             |
+| `PlayerOverlay`, `ResumePrompt`                     | Everything above the video and the question "Resume or restart?"                                        |
+| `Toast`, `LoadingState`, `EmptyState`, `ErrorState` | Feedback and states                                                                                     |
 
 **Composing slots:** a theme renders other slots through `<ThemeSlot>`, not through direct imports. That way the fallback also works inside the theme, and every slot has its own error boundary. If a component throws, the slot shows Classic's and writes the error to the console.
 
@@ -191,6 +191,7 @@ Themes never call the server themselves. ESLint forbids imports from `@/api`, th
 | `useRouteKey()` (`@/navigation`)               | Changes with every page, e.g. as the `key` for page transitions                   |
 | `useSessionFlag(key)` (`@/ui`)                 | A flag for the browser session, e.g. "boot sequence already shown"                |
 | `useUiSounds()` (`@/hooks`)                    | Whether the user has switched on interface sounds (only with `features.uiSounds`) |
+| `<RatingButtons>` (`default/components`)       | Thumbs up and thumbs down for films and series (see below)                        |
 | `<ItemAdmin>` (`default/components/admin`)     | "Edit" menu with dialogs for administrators (see below)                           |
 | `useIsAdmin()` (`@/hooks/useAdminAccess`)      | Whether the user administers the server                                           |
 
@@ -211,12 +212,16 @@ Only details (`/item/:id`) open as an overlay; `overlay` on other targets (perso
 
 **Arrangement (phase 14):** home page, detail pages and navigation arrive already arranged, according to the theme, the administrator's default or the user's arrangement. Every theme defines its own arrangement in `options.layout` (`home`, `detailActions`, `facts`; template: `default/layout.ts`) and then only draws in the order in which it receives the data:
 
-- Besides the rows and genres, `HomePageProps.sections` also contains `{ kind: 'hero' }` and `{ kind: 'libraries' }` in their place; hidden areas are missing. `splitHero()`, `homeIsEmpty()` and `rowVariant()` from `default/components/home.ts` help with drawing.
+- Besides the rows and genres, `HomePageProps.sections` also contains `{ kind: 'hero' }` and `{ kind: 'libraries' }` in their place; hidden areas are missing. `splitHero()`, `homeIsEmpty()`, `rowTitle()` (the row's heading) and `rowVariant()` from `default/components/home.ts` help with drawing.
 - `ItemDetailPageProps.layout` and `SeriesPageProps.layout` have `actions` (buttons in order) and `facts` (details in order, only the visible ones). The easiest way is for the theme to build a map from ID to element and draw `layout.actions.map(…)`; details shown in several places follow the same list.
 - `NavModel.items` is already arranged; themes do not reorder the entries themselves (search as an icon in another place is allowed).
 - A theme offers exactly the home areas listed in its `layout.home`. `topRated` and `upcoming` (since 1.4) are only loaded and only appear in the arrangement for themes that list them (Onyx); Classic's list leaves them out. Upcoming episodes have `available: false`: `isPlayable()` is then `false`, and a card should show the air date (`premiereDate`) instead of a progress bar.
+- Areas that are also in `layout.homeHidden` (since 1.11) stay off until somebody switches them on under _Settings → Arrangement_. This counts only for a theme that offers the recommendations; without `forYou` in `layout.home`, everything the theme lists is shown, as before.
+- **Recommendations (since 1.11):** the areas `forYou`, `because` and `discover`. `because` can be up to two rows, each with the title it starts from (`because: { name, liked }`), so its heading needs `rowTitle(t, section)`; `t(`home.sections.${kind}`)` alone would leave a gap in the sentence. For the button `rating`, a detail page draws `<RatingButtons item={item} renderButton={…} />`: `renderButton` is called for thumbs up and thumbs down and receives `icon`, `onClick`, `aria-label` and `aria-pressed` for the theme's own button. For episodes and collections it draws nothing.
 
 **Format labels (since 1.9):** `MediaItem.formats` says what the file offers as short labels, e.g. `["4K", "Dolby Vision", "Dolby Atmos"]` (`src/domain/formats.ts`; proper names, the same in every language). It is filled for the titles of the stage and on detail pages; a series carries the labels of the episode that "Play" starts. On cards it is empty, because lists do not load the streams. Themes draw them for the fact `videoQuality` with `<FormatLabels formats={item.formats} className={…} />` (`default/components`), plugins with `item.formats.map(…)`. The formats' logos belong to their owners, so themes bring none along. Since 1.10 administrators can choose their own; `FormatLabels` then shows a logo in the color of `className`, without its padding and border. `ItemDetail.videoLabel` stays for older plugins and holds the picture part as one text.
+
+**The picture behind the picker wheel (since 1.11):** Classic's `PickerPage` lays the drawn title's picture behind the whole page, so also behind the theme's bar. The layer carries `data-backdrop`. Where a bar has muted text without a background of its own, brighten it while the picture is there, e.g. `.shell:has([data-backdrop]) .header { --color-text-muted: var(--color-text); }` (Glass).
 
 **Interface sounds:** a theme with `features: { uiSounds: true }` gets the switch "Interface sounds" in the settings (off by default, stored per user on the server). The theme creates the sounds itself and only plays them while `useUiSounds()` returns `true`.
 

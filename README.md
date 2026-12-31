@@ -17,7 +17,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0" /></a>
 </p>
 
-> **Version 1.10:** a more compact and calmer look, labels for what a file offers in picture and sound (4K, Dolby Vision, Dolby Atmos …) and room for logos of your own in their place, next to nine themes and your own as plugins, a picker wheel for evenings when nobody can decide, desktop apps for Windows, macOS and Linux that play through mpv, administration of single titles for administrators and your own arrangement and styling. What changed is in the [changelog](CHANGELOG.md).
+> **Version 1.11:** a home page that comes down to what to watch next, with recommendations that learn from what you have watched and from your thumbs up and down, next to nine themes and your own as plugins, labels for what a file offers in picture and sound (4K, Dolby Vision, Dolby Atmos …), a picker wheel for evenings when nobody can decide, desktop apps for Windows, macOS and Linux that play through mpv, administration of single titles for administrators and your own arrangement and styling. What changed is in the [changelog](CHANGELOG.md).
 
 ## Themes
 
@@ -109,7 +109,8 @@ The pictures show the demo mode with made-up titles and generated artwork.
 ## Features
 
 - **Sign-in:** several servers, profile picker, password or Quick Connect. Only the access token is stored, never the password.
-- **Home page:** continue watching, next up, new per library, favorites, collections and genres, in the order of your Jellyfin libraries; Onyx adds the best rated titles and the upcoming episodes.
+- **Home page:** what to watch next: continue watching, next up and recommendations. Your libraries as tiles, new titles per library, favorites, collections and genres are there too and can be switched on in the settings; Onyx adds the best rated titles and the upcoming episodes.
+- **Recommendations:** "For you", "Because you watched …" and "Discover", made on your device from your own library: from what you have watched, your favorites and your thumbs up and down on the detail pages. No other service takes part. A title with a thumbs down no longer comes up, neither there nor on the title stage or the picker wheel. Jellyfin stores the ratings per user.
 - **Libraries:** a fast grid even with thousands of titles, sorting, filters (genre, year, watched, favorites) and an A–Z jump bar.
 - **Details and series:** cast, audio and subtitle tracks, trailers, seasons, episodes with progress, the next episode highlighted. Live search, grouped by type.
 - **Format labels:** the title stage and the detail pages say what the file really offers: 4K, Dolby Vision, HDR10+, HDR10, Dolby Atmos, DTS:X, 7.1 or 5.1. As text, or with logos that an administrator chooses (see below).
@@ -182,7 +183,7 @@ volumes:
 - Use a named volume as above; Docker gives it the right owner by itself. A host folder (`./cache:/cache`) has to belong to UID 101 (`sudo chown 101 cache`), otherwise the container stops with a message.
 - On a NAS (Synology, UGREEN, QNAP …) it is easier to keep the folder yours and run the container as your own user: add `user: '1000:10'` to the service, with the two numbers `uid` and `gid` that `id` shows when you are signed in over SSH. The folder then needs no other owner, and you can still clear it yourself.
 - Pictures nobody asked for in a year are removed, and when the cache is full, the ones used least recently make room. The response header `X-Cache-Status` (`MISS`, `HIT`) shows where a picture came from.
-- Each picture is still read from the disk once. The title stage on the home page therefore changes its titles once a day instead of on every visit, and the trailer in it is off unless you switch it on.
+- Each picture is still read from the disk once. The title stage and the recommendations on the home page therefore change their titles once a day instead of on every visit, and the trailer in the stage is off unless you switch it on.
 
 ### HTTPS, installing as an app and security
 
@@ -249,7 +250,7 @@ Everything works with mouse, touch, keyboard or remote control: the arrow keys m
 
 ### Arrangement
 
-In _Settings → Arrangement_ you choose which areas the home page shows (title picture, libraries, continue watching, "New in …" per library, favorites, collections, genres), which entries the navigation has and which buttons and details the detail pages show, each in your order. Drag an entry by its handle into place or use the arrows (keyboard, remote control); the eye hides it. The arrangement applies on all your devices and in every theme. Whatever you leave alone follows the theme.
+In _Settings → Arrangement_ you choose which areas the home page shows (title picture, continue watching, next up, recommendations, libraries, "New in …" per library, favorites, collections, genres), which entries the navigation has and which buttons and details the detail pages show, each in your order. Drag an entry by its handle into place or use the arrows (keyboard, remote control); the eye hides it or brings it back; some home page areas are off from the start. The arrangement applies on all your devices and in every theme. Whatever you leave alone follows the theme.
 
 Administrators can switch to _Everybody (default)_. The default applies to everybody who has not arranged a list themselves. When saved, Jellymorph copies it into the Jellyfin settings of every user; users added later receive it as soon as an administrator opens Jellymorph.
 
