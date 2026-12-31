@@ -75,7 +75,7 @@ for (const theme of THEMES) {
     // no facts at all.)
     if (theme.id !== 'crimson') {
       await page.goto('/');
-      await expect(page.getByRole('region', { name: 'Empfohlen' })).toContainText(/4K|1080p/);
+      await expect(page.getByRole('region', { name: 'Empfohlen' })).toContainText(/4K|HD/);
     }
 
     const film = (await demoItems(page, 'Movie')).find((item) => item.Name === 'Echotal');
@@ -90,7 +90,7 @@ for (const theme of THEMES) {
     const series = (await demoItems(page, 'Series')).find((item) => item.Name === 'Hafenviertel');
     if (!series) throw new Error('Hafenviertel is missing in the demo');
     await page.goto(`/item/${series.Id}`);
-    await expect(page.locator('main')).toContainText(/(1080p|4K)( \/ )?(HDR10( \/ )?)?5\.1/);
+    await expect(page.locator('main')).toContainText(/(HD|4K)( \/ )?(HDR10( \/ )?)?5\.1/);
     await expectToFitTheScreen(page);
   });
 }

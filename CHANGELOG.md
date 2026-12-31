@@ -4,7 +4,7 @@ All notable changes to Jellymorph. Versions follow [Semantic Versioning](https:/
 
 ## 1.12.0 – 2026-12-31
 
-Age ratings in their official colors, and the format labels in one order.
+Age ratings in their official colors, clearer format labels in one order, and a simpler start with Docker.
 
 ### New
 
@@ -12,6 +12,7 @@ Age ratings in their official colors, and the format labels in one order.
 
 ### Changed
 
+- **HD and SD instead of 1080p and 720p:** the resolution is now 8K, 4K, HD (from 1080p on) or SD (everything below), so files below 720p have a label too.
 - **Format labels always in the same order,** as text and as logos: the resolution, Dolby Vision, HDR10+, HDR10, HLG, HDR, then Dolby Atmos, DTS:X, 7.1, 6.1 and 5.1. The settings list them the same way.
 - **Hosting it yourself needs no server address in the configuration:** the Docker examples now start without one, and Jellymorph asks for it when you open it for the first time. Containers with `JELLYFIN_PROXY_TARGET` keep working as they are.
 

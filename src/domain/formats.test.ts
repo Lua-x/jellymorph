@@ -19,10 +19,11 @@ describe('pictureFormats', () => {
     expect(size(3840, 2160)).toEqual(['4K']);
     expect(size(3840, 1600)).toEqual(['4K']);
     expect(size(2880, 2160)).toEqual(['4K']);
-    expect(size(1920, 800)).toEqual(['1080p']);
-    expect(size(1440, 1080)).toEqual(['1080p']);
-    expect(size(1280, 720)).toEqual(['720p']);
-    expect(size(720, 576)).toEqual([]);
+    expect(size(1920, 800)).toEqual(['HD']);
+    expect(size(1440, 1080)).toEqual(['HD']);
+    expect(size(1280, 720)).toEqual(['SD']);
+    expect(size(720, 576)).toEqual(['SD']);
+    expect(size(0, 0)).toEqual([]);
   });
 
   it.each([
@@ -74,7 +75,7 @@ describe('formatsOf', () => {
       ]),
     ).toEqual(['4K', 'Dolby Vision', 'HDR10+', 'Dolby Atmos']);
     expect(FORMATS.join(' ')).toBe(
-      '8K 4K 1080p 720p Dolby Vision HDR10+ HDR10 HLG HDR Dolby Atmos DTS:X 7.1 6.1 5.1',
+      '8K 4K HD SD Dolby Vision HDR10+ HDR10 HLG HDR Dolby Atmos DTS:X 7.1 6.1 5.1',
     );
   });
 });
@@ -88,6 +89,8 @@ describe('formatOfFile', () => {
     ['HDR10+.svg', 'HDR10+'],
     ['hdr10.svg', 'HDR10'],
     ['4k.webp', '4K'],
+    ['hd.svg', 'HD'],
+    ['hdr.svg', 'HDR'],
     ['7.1.svg', '7.1'],
     ['holiday.png', null],
     ['.svg', null],

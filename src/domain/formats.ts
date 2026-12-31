@@ -9,8 +9,9 @@ import type { VideoRangeType } from '@jellyfin/sdk/lib/generated-client/models/v
 const RESOLUTIONS: readonly (readonly [string, number, number])[] = [
   ['8K', 7000, 4000],
   ['4K', 3200, 2000],
-  ['1080p', 1800, 1000],
-  ['720p', 1200, 700],
+  ['HD', 1800, 1000],
+  // Everything below 1080p; a picture without a known size gets no label.
+  ['SD', 1, 1],
 ];
 
 /** Dolby Vision with an HDR10 or HLG fallback in the same file only names the better one. */
