@@ -8,6 +8,7 @@ import { paths } from '@/navigation/paths';
 import { AppLink } from '@/ui/AppLink';
 import { JellyImage } from '@/ui/JellyImage';
 import { formatClock } from '@/ui/time';
+import { AgeRating } from '../../default/components/AgeRating';
 import { ItemAdmin } from '../../default/components/admin/ItemAdmin';
 import { ExpandableText } from '../../default/components/Expandable';
 import { FormatLabels } from '../../default/components/FormatLabels';
@@ -89,7 +90,7 @@ export function DetailHeader({
     year: year && <span>{year}</span>,
     runtime: runtime && <span>{runtime}</span>,
     officialRating: item.officialRating && (
-      <span className={styles.badge}>{item.officialRating}</span>
+      <AgeRating rating={item.officialRating} className={styles.badge} />
     ),
     communityRating: rating && (
       <span className={styles.score}>

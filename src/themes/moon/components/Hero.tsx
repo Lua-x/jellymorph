@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MediaItem } from '@/domain/types';
+import { useAgeLabel } from '@/hooks/useAgeLabel';
 import { isPlayable, useMediaActions } from '@/hooks/useMediaActions';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { linkTo } from '@/navigation/paths';
@@ -35,6 +36,7 @@ function Slide({
   const { t } = useTranslation('content');
   const { t: tMoon } = useTranslation('theme-moon');
   const actions = useMediaActions();
+  const ageLabel = useAgeLabel(item.officialRating);
   const facts = [
     yearText(t, item),
     item.kind === 'series' && item.childCount
@@ -70,7 +72,11 @@ function Slide({
         <h2 className={styles.title}>{item.name}</h2>
       )}
       <ul className={styles.facts}>
-        {item.officialRating && <li className={styles.rating}>{item.officialRating}</li>}
+        {item.officialRating && (
+          <li className={styles.rating} style={ageLabel}>
+            {item.officialRating}
+          </li>
+        )}
         {facts.map((fact) => (
           <li key={fact}>{fact}</li>
         ))}

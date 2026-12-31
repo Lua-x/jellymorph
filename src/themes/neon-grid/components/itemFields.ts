@@ -2,8 +2,10 @@ import { createElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FactId } from '@/domain/layout';
 import type { MediaItem } from '@/domain/types';
+import { useAgeLabel } from '@/hooks/useAgeLabel';
 import { FormatLabels } from '../../default/components/FormatLabels';
 import { episodeCode, ratingText, runtimeText, yearText } from '../../default/components/meta';
+import styles from './DataFields.module.css';
 
 export interface DataField {
   key: string;
@@ -36,6 +38,7 @@ export function useItemFields(item: MediaItem, facts?: readonly FactId[]): DataF
   const { t, i18n } = useTranslation('content');
   const { t: tNeon } = useTranslation('theme-neon-grid');
   const score = ratingText(i18n.language, item.communityRating);
+  const ageLabel = useAgeLabel(item.officialRating);
   const fields: (DataField | null)[] = [
     item.kind === 'episode'
       ? { key: 'episode', label: tNeon('data.episode'), value: episodeCode(t, item) ?? '' }
@@ -58,7 +61,13 @@ export function useItemFields(item: MediaItem, facts?: readonly FactId[]): DataF
       key: 'rating',
       fact: 'officialRating',
       label: tNeon('data.rating'),
-      value: item.officialRating ?? '',
+      value: ageLabel
+        ? createElement(
+            'span',
+            { className: styles.ageLabel, style: ageLabel },
+            item.officialRating,
+          )
+        : (item.officialRating ?? ''),
     },
     {
       key: 'score',

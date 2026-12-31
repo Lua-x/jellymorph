@@ -7,6 +7,7 @@ import { linkTo } from '@/navigation/paths';
 import { useTrailerPreview } from '@/player/useTrailerPreview';
 import { JellyImage } from '@/ui/JellyImage';
 import type { HeroProps } from '../../contract';
+import { AgeRating } from '../../default/components/AgeRating';
 import { FormatLabels } from '../../default/components/FormatLabels';
 import { Icon } from '../../default/components/icons';
 import { runtimeText, yearText } from '../../default/components/meta';
@@ -52,7 +53,7 @@ function Slide({
         <h2 className={styles.title}>{item.name}</h2>
       )}
       <p className={styles.facts}>
-        {item.officialRating && <span className={styles.badge}>{item.officialRating}</span>}
+        {item.officialRating && <AgeRating rating={item.officialRating} className={styles.badge} />}
         {facts.join(' · ')}
         <FormatLabels formats={item.formats} className={styles.badge} />
       </p>

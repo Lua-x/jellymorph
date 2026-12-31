@@ -1,9 +1,11 @@
+import type { Api } from '@jellyfin/sdk/lib/api';
 import {
   ProductNameIssue,
   SystemInfoIssue,
   VersionUnsupportedIssue,
   type RecommendedServerInfo,
 } from '@jellyfin/sdk/lib/models';
+import { getSystemApi } from '@jellyfin/sdk/lib/utils/api/system-api';
 import { compareVersions } from '@jellyfin/sdk/lib/utils/versioning';
 import { MINIMUM_VERSION } from '@jellyfin/sdk/lib/versions';
 import type { ServerProblem, ServerSummary } from '@/domain/types';
@@ -90,4 +92,10 @@ export async function checkServerAddress(input: string): Promise<ServerCheckResu
 /** Checks one exact address, used for servers pinned by the deployment. */
 export async function checkFixedServer(url: string): Promise<ServerCheckResult> {
   return classify(await getJellyfin().discovery.getRecommendedServers([url]));
+}
+
+/** The country chosen on the server for the metadata ("DE"); every signed-in user may read it. */
+export async function fetchMetadataCountry(api: Api, signal?: AbortSignal): Promise<string> {
+  const { data } = await getSystemApi(api).getConfiguration({ signal });
+  return data.MetadataCountryCode ?? '';
 }

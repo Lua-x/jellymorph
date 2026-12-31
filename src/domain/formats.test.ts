@@ -1,6 +1,13 @@
 import type { MediaStream } from '@jellyfin/sdk/lib/generated-client/models/media-stream';
 import { describe, expect, it } from 'vitest';
-import { FORMATS, formatOfFile, logosFromJson, pictureFormats, soundFormats } from './formats';
+import {
+  FORMATS,
+  formatOfFile,
+  formatsOf,
+  logosFromJson,
+  pictureFormats,
+  soundFormats,
+} from './formats';
 
 const video = (stream: MediaStream): MediaStream[] => [{ Type: 'Video', ...stream }];
 const audio = (...streams: MediaStream[]): MediaStream[] =>
@@ -55,6 +62,20 @@ describe('soundFormats', () => {
     expect(soundFormats(audio({ Channels: 6 }, { Channels: 2 }))).toEqual(['5.1']);
     expect(soundFormats(audio({ Channels: 2 }))).toEqual([]);
     expect(soundFormats([])).toEqual([]);
+  });
+});
+
+describe('formatsOf', () => {
+  it('always shows the labels in the same order: picture before sound, the best first', () => {
+    expect(
+      formatsOf([
+        ...audio({ Channels: 8 }, { AudioSpatialFormat: 'DolbyAtmos' }),
+        ...video({ Width: 3840, VideoRangeType: 'DOVIWithELHDR10Plus' }),
+      ]),
+    ).toEqual(['4K', 'Dolby Vision', 'HDR10+', 'Dolby Atmos']);
+    expect(FORMATS.join(' ')).toBe(
+      '8K 4K 1080p 720p Dolby Vision HDR10+ HDR10 HLG HDR Dolby Atmos DTS:X 7.1 6.1 5.1',
+    );
   });
 });
 

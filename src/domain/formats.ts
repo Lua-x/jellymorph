@@ -27,10 +27,16 @@ const RANGES: Partial<Record<VideoRangeType, readonly string[]>> = {
   DOVIWithELHDR10Plus: ['Dolby Vision', 'HDR10+'],
 };
 
-/** Every label there can be, in the order the settings list them. */
+/**
+ * Every label there can be, in the one order they always show, on the pages and in the settings:
+ * picture before sound, and the best of each first.
+ */
 export const FORMATS: readonly string[] = [
   ...RESOLUTIONS.map(([label]) => label),
-  ...new Set(Object.values(RANGES).flat()),
+  'Dolby Vision',
+  'HDR10+',
+  'HDR10',
+  'HLG',
   'HDR',
   'Dolby Atmos',
   'DTS:X',
@@ -108,4 +114,10 @@ export function soundFormats(streams: readonly MediaStream[]): string[] {
   if (channels >= 8) return ['7.1'];
   if (channels === 7) return ['6.1'];
   return channels === 6 ? ['5.1'] : [];
+}
+
+/** What a file offers, in the order of FORMATS. */
+export function formatsOf(streams: readonly MediaStream[]): string[] {
+  const found = [...pictureFormats(streams), ...soundFormats(streams)];
+  return FORMATS.filter((format) => found.includes(format));
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THEME_IDS } from '@/config/theme-ids';
+import { contrast } from '@/test/contrast';
 import { CONTRAST_PAIRS, REQUIRED_TOKENS } from './contract';
 import { BUILT_IN_THEMES as THEMES } from './registry';
 
@@ -30,23 +31,6 @@ function blocks(css: string): Map<string, Map<string, string>> {
     result.set(selector, properties);
   }
   return result;
-}
-
-function luminance(hex: string): number {
-  const value = hex.replace('#', '');
-  const full = value.length === 3 ? value.replace(/./g, (char) => char + char) : value;
-  if (!/^[0-9a-f]{6}$/i.test(full)) throw new Error(`Unsupported color for contrast check: ${hex}`);
-  const channels = [0, 2, 4].map((offset) => {
-    const channel = parseInt(full.slice(offset, offset + 2), 16) / 255;
-    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  const [r = 0, g = 0, b = 0] = channels;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(foreground: string, background: string): number {
-  const [light, dark] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
 }
 
 describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme "%s"', (id, theme) => {

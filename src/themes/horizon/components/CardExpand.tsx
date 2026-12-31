@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { MediaItem } from '@/domain/types';
 import { isPlayable, useMediaActions } from '@/hooks/useMediaActions';
 import { linkTo } from '@/navigation/paths';
+import { AgeRating } from '../../default/components/AgeRating';
 import { Icon } from '../../default/components/icons';
 import { cardTitle, ratingText, runtimeText, yearText } from '../../default/components/meta';
 import { CardArt } from './CardArt';
@@ -128,7 +129,9 @@ export function CardExpand({
           {facts.map((fact) => (
             <span key={fact}>{fact}</span>
           ))}
-          {item.officialRating && <span className={styles.badge}>{item.officialRating}</span>}
+          {item.officialRating && (
+            <AgeRating rating={item.officialRating} className={styles.badge} />
+          )}
           {rating && (
             <span className={styles.score}>
               <Icon name="star" filled />

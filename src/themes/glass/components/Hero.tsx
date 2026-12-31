@@ -8,6 +8,7 @@ import { linkTo } from '@/navigation/paths';
 import { useTrailerPreview } from '@/player/useTrailerPreview';
 import { JellyImage } from '@/ui/JellyImage';
 import type { HeroProps } from '../../contract';
+import { AgeRating } from '../../default/components/AgeRating';
 import { FormatLabels } from '../../default/components/FormatLabels';
 import { Icon } from '../../default/components/icons';
 import { runtimeText, yearText } from '../../default/components/meta';
@@ -32,7 +33,7 @@ function Facts({ item }: { item: MediaItem }) {
       {facts.map((fact) => (
         <span key={fact}>{fact}</span>
       ))}
-      {item.officialRating && <span className={styles.badge}>{item.officialRating}</span>}
+      {item.officialRating && <AgeRating rating={item.officialRating} className={styles.badge} />}
       <FormatLabels formats={item.formats} className={styles.badge} />
     </p>
   );

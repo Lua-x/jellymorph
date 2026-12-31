@@ -16,6 +16,7 @@ export const queryKeys = {
   publicProfiles: (serverId: string) => ['server', serverId, 'publicProfiles'] as const,
   quickConnectEnabled: (serverId: string) => ['server', serverId, 'quickConnectEnabled'] as const,
   languages: (serverId: string) => ['server', serverId, 'languages'] as const,
+  metadataCountry: (serverId: string) => ['server', serverId, 'metadataCountry'] as const,
   user,
   currentUser: (key: SessionKey) => [...user(key), 'currentUser'] as const,
   libraries: (key: SessionKey) => [...user(key), 'libraries'] as const,

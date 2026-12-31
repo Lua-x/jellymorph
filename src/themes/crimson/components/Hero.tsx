@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useAgeLabel } from '@/hooks/useAgeLabel';
 import { isPlayable, useMediaActions } from '@/hooks/useMediaActions';
 import { linkTo } from '@/navigation/paths';
 import { useTrailerPreview } from '@/player/useTrailerPreview';
@@ -18,6 +19,7 @@ export function Hero({ items, context }: HeroProps) {
   const { t: tCrimson } = useTranslation('theme-crimson');
   const actions = useMediaActions();
   const item = items.status === 'success' ? items.data[0] : undefined;
+  const ageLabel = useAgeLabel(item?.officialRating ?? null);
   const {
     videoRef: trailerRef,
     playing: trailerPlaying,
@@ -112,7 +114,7 @@ export function Hero({ items, context }: HeroProps) {
         </div>
       </div>
       {item.officialRating && (
-        <p className={styles.rating}>
+        <p className={styles.rating} style={ageLabel}>
           <span className="visually-hidden">
             {tCrimson('hero.rating', { rating: item.officialRating })}
           </span>

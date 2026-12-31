@@ -32,6 +32,11 @@
   font-weight: 700;
 }
 
+/* The age rating in the colors of its official label. */
+.ageLabel {
+  padding: 0 0.375rem;
+}
+
 /* One row of bracketed readouts, e.g. in the hero. */
 .compact {
   display: flex;

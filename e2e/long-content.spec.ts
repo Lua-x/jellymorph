@@ -45,6 +45,12 @@ for (const theme of THEMES) {
     await expect(main).not.toContainText('<br>');
     await expect(main).toContainText('Restaurierung & Neuveröffentlichung');
 
+    // Its age rating does not say its country, so the one chosen on the server decides: FSK blue.
+    await expect(main.getByText('16', { exact: true }).first()).toHaveCSS(
+      'background-color',
+      'rgb(0, 164, 225)',
+    );
+
     const more = page.getByRole('button', { name: 'Mehr anzeigen' }).first();
     await expect(more).toHaveAttribute('aria-expanded', 'false');
     await more.click();

@@ -785,11 +785,12 @@ movies
 
 /**
  * One title with metadata the way real providers deliver it: a long description with HTML line
- * breaks and many sound and subtitle tracks, which the detail pages shorten. Set after the
- * generation, so no other demo data changes.
+ * breaks and many sound and subtitle tracks, which the detail pages shorten, and an age rating
+ * that does not say its country. Set after the generation, so no other demo data changes.
  */
 const longRead = movies.find((movie) => movie.name === 'Kupferherz');
 if (longRead) {
+  longRead.officialRating = '16';
   longRead.overview = [
     'Ein Jahr nach dem Stillstand der großen Gießerei kehrt die Ingenieurin Wanda Roth in ihre Heimatstadt zurück, um das Werk endgültig zu schließen.',
     'Doch in den Hallen arbeitet noch etwas: eine Maschine aus Kupfer und Glas, die niemand gebaut haben will und die jede Nacht ein Stück weiterwächst. Während die Stadt über den Verkauf des Geländes streitet, folgt Wanda den Spuren ihres verschwundenen Vaters durch Archive, Kellergänge und alte Werkszeitungen.',

@@ -222,6 +222,12 @@ export function createHandlers(state: MockState) {
       ),
     ),
 
+    // Every signed-in user may read it. Ratings without a country belong to this one.
+    http.get(
+      '*/System/Configuration',
+      authed(() => HttpResponse.json({ MetadataCountryCode: 'DE' })),
+    ),
+
     http.get(
       '*/Localization/Cultures',
       authed(() =>

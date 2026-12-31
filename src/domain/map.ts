@@ -17,7 +17,7 @@ import type {
   Season,
   UserItemData,
 } from './types';
-import { pictureFormats, soundFormats } from './formats';
+import { formatsOf, pictureFormats } from './formats';
 import { plainText } from './text';
 
 export type ImageType = 'Primary' | 'Backdrop' | 'Thumb' | 'Logo' | 'Banner';
@@ -152,7 +152,7 @@ export function toMediaItem(dto: BaseItemDto, urls: ImageUrlFactory): MediaItem 
           }
         : null,
     childCount: dto.ChildCount ?? null,
-    formats: [...pictureFormats(streamsOf(dto)), ...soundFormats(streamsOf(dto))],
+    formats: formatsOf(streamsOf(dto)),
   };
 }
 

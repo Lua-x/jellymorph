@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { MediaItem } from '@/domain/types';
 import { isPlayable, useMediaActions } from '@/hooks/useMediaActions';
 import { linkTo } from '@/navigation/paths';
+import { AgeRating } from '../../default/components/AgeRating';
 import { Icon } from '../../default/components/icons';
 import { ratingText, runtimeText, yearText } from '../../default/components/meta';
 import styles from './CardPreview.module.css';
@@ -139,7 +140,9 @@ export function CardPreview({
           />
         </div>
         <p className={styles.facts}>
-          {item.officialRating && <span className={styles.badge}>{item.officialRating}</span>}
+          {item.officialRating && (
+            <AgeRating rating={item.officialRating} className={styles.badge} />
+          )}
           {facts.map((fact) => (
             <span key={fact}>{fact}</span>
           ))}

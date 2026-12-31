@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FactId } from '@/domain/layout';
 import type { MediaItem } from '@/domain/types';
+import { AgeRating } from './AgeRating';
 import { FormatLabels } from './FormatLabels';
 import { Icon } from './icons';
 import { episodeCode, ratingText, runtimeText, yearText } from './meta';
@@ -38,7 +39,7 @@ export function MetaLine({
           : null
         : runtimeText(t, item.runtimeMinutes),
     officialRating: item.officialRating && (
-      <span className={styles.badge}>{item.officialRating}</span>
+      <AgeRating rating={item.officialRating} className={styles.badge} />
     ),
     communityRating: rating && (
       <span className={styles.rating}>
