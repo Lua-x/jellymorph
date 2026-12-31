@@ -166,7 +166,8 @@ On start, the container writes `config.js` (`window.__APP_CONFIG__`). The app re
 - Movie: backdrop, logo, metadata (year, runtime, rating, community rating, genres), overview, cast, available audio/subtitle tracks, play/resume/from the start, local trailer, favorite, mark as played, similar titles
 - Series: season selection, episode list with progress, next episode highlighted
 - Thumbs up and thumbs down for movies and series (added 2026-12-31), stored per user in Jellyfin. A title with a thumbs down comes up neither in the recommendations nor on the title stage nor on the picker wheel.
-- Format labels (added 2026-12-30): what the file really offers in picture and sound (4K, Dolby Vision, HDR10+, Dolby Atmos, DTS:X, 5.1 …), as plain text; on the title stage too. The formats' logos are never part of the project, but administrators can choose files of their own that take the place of the text for everybody (since 2026-12-31)
+- Format labels (added 2026-12-30): what the file really offers in picture and sound (4K, Dolby Vision, HDR10+, Dolby Atmos, DTS:X, 5.1 …), as plain text and always in the same order (picture before sound, the best first); on the title stage too. The formats' logos are never part of the project, but administrators can choose files of their own that take the place of the text for everybody (since 2026-12-31)
+- Age ratings in the colors of the country's official labels (added 2026-12-31), for Germany, the United Kingdom, France, Spain, Italy, Canada, Australia and Brazil; the country comes from Jellyfin. Only the color: box, size and text stay the theme's, and the marks themselves are never shown (§2).
 
 ### Search
 
@@ -309,7 +310,7 @@ Mood: the anime Cyberpunk: Edgerunners (user request); nothing of it is taken ov
 - nginx: SPA fallback, gzip, cache headers (hashed assets immutable, `index.html` and `config.js` no-cache), security headers (CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy)
 - The entrypoint writes `config.js` from environment variables and renders the nginx config through envsubst. Configuration changes need no rebuild.
 - Health check endpoint `/healthz`; operation with a read-only root filesystem possible (document the needed write paths as tmpfs)
-- Example `docker-compose.yml` in the repo
+- Example `docker-compose.yml` in the repo, without a server address: the app asks for it when it is opened for the first time (user decision 2026-12-31)
 
 | Variable                | Purpose                                                                    | Default      |
 | ----------------------- | -------------------------------------------------------------------------- | ------------ |
@@ -380,6 +381,7 @@ From here on: phase n → next minor version (1.x.0), bug fixes as a patch (1.x.
 - [x] Phase 21 – Compact look and format labels (§5): sizes in every theme, Glass more restrained, labels such as Dolby Vision and Dolby Atmos on the title stage and the detail pages → v1.9.0 _(user request and done 2026-12-30, released with 1.10.0; the smaller sizes were taken back in 1.11.1)_
 - [x] Phase 22 – Logos for the format labels (§5): administrators choose files of their own, which take the place of the text for everybody and in every theme → v1.10.0 _(user request and done 2026-12-31, released on GitHub on the user's OK the same day)_
 - [x] Phase 23 – A home page about what to watch next (§5): recommendations from the user's own library, thumbs up and down, fewer areas from the start, the drawn title's picture behind the picker wheel → v1.11.0 _(user request and done 2026-12-31, released on GitHub on the user's word the same day)_
+- [x] Phase 24 – Age ratings in their official colors, the format labels in one order (§5) → v1.12.0 _(user request and done 2026-12-31)_
 
 Apps for every platform are planned since 2026-12-10 (user decision), starting with the desktop; this replaces the decision of 2026-10-14. Not planned: SSO.
 
@@ -651,6 +653,12 @@ Claude Code records important architecture decisions and deviations here, with r
   - **`firstSeason`** (`api/items.ts`) decides everywhere where a series begins; Jellyfin lists the specials first.
   - **Calls that wait for providers, uploads or slow disks** have no time limit (`PATIENT` in `api/admin.ts`, subtitles in `player/subtitles.ts`).
   - **On GitHub the same day** as `v1.11.2`, on the user's yes. This time `main` went first and Claude set the tag once its run was green, because the container test only runs there.
+- **2026-12-31 – Phase 24, age ratings in color and one order for the labels** (user request: signs for 4K and HDR like the other premium labels; one standard order, because that looks more valuable; FSK and USK in the right colors for the most important countries, following the country chosen):
+  - **Only the color, not the marks** (user decision: the look of the rating is perfect as it is). Filled instead of outlined, because yellow text would be unreadable in the light schemes.
+  - **Nothing to choose in Jellymorph:** Jellyfin fetches the ratings for the country of the library and writes it in front of them (checked in its source). Only a bare rating asks for the country of the server.
+  - **Where the colors come from:** the official documents of Germany, Spain, Italy, Australia and Brazil; for the United Kingdom and Canada the vector files on Wikimedia Commons, because the authorities publish no values. The sources stand next to the values in `domain/age-rating.ts`. The USA and the Netherlands use black and white, so their ratings stay plain, and so does every country not in the table.
+  - **The signs for 4K and HDR** are drawings of our own in the user's folder outside the repository, in the frame of the HDR10 sign, and are chosen in the settings like the other logos. The project still ships none.
+- **2026-12-31 – The server is entered in the app, not in the YAML** (user decision, part of 1.12.0): the app could always do this, only the examples set `JELLYFIN_PROXY_TARGET`. They start without an address now, and the proxy is described as the option for one server for everybody, HTTPS and the picture cache. The address is kept per browser: storing it once for every device would need a writable service in the container, which so far only serves files.
 - **2026-10-07 – MSW 3 through the Vite plugin `msw/vite` in `worker-only` mode.** It serves `mockServiceWorker.js` in the dev server and puts it into `dist/` on build. The file is therefore not in the repo and always matches the installed MSW version. It is started through the stable `setupWorker` API, not the experimental `virtual:msw`.
 
 - **2026-10-07 – SDK 1.0.0 despite the minimum version 10.10.** `@jellyfin/sdk` 1.0.0 is generated against the OpenAPI of Jellyfin 12.0 (classes renamed, e.g. `ItemsApi` → `LibraryApi`, `PlaystateApi` → `SessionApi`). A comparison of all endpoint paths with SDK 0.11.0 (= Jellyfin 10.10) shows: every path the client needs exists unchanged in 10.10. The SDK's `MINIMUM_VERSION` is still 10.10.0. Details: docs/architecture.md §1.2.

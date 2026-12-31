@@ -2,6 +2,19 @@
 
 All notable changes to Jellymorph. Versions follow [Semantic Versioning](https://semver.org/). The release notes on GitHub are also generated automatically from the commits.
 
+## 1.12.0 – 2026-12-31
+
+Age ratings in their official colors, and the format labels in one order.
+
+### New
+
+- **Age ratings in the colors of the official labels,** in every theme: Germany (FSK and USK), United Kingdom, France, Spain, Italy, Canada, Australia and Brazil. The country is the one chosen in Jellyfin: most ratings carry it ("GB-15"), and for the others, such as "16", the server's setting decides. The labels of the USA and the Netherlands have no colors, so their ratings look as before.
+
+### Changed
+
+- **Format labels always in the same order,** as text and as logos: the resolution, Dolby Vision, HDR10+, HDR10, HLG, HDR, then Dolby Atmos, DTS:X, 7.1, 6.1 and 5.1. The settings list them the same way.
+- **Hosting it yourself needs no server address in the configuration:** the Docker examples now start without one, and Jellymorph asks for it when you open it for the first time. Containers with `JELLYFIN_PROXY_TARGET` keep working as they are.
+
 ## 1.11.2 – 2026-12-31
 
 Nine fixes found in a review of the whole project.
