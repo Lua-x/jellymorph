@@ -8,41 +8,46 @@ import { JellyImage } from '@/ui/JellyImage';
 import { ThemeSlot } from '../../ThemeSlot';
 import { Icon } from '../../default/components/icons';
 import { runtimeText } from '../../default/components/meta';
-import styles from './DetailSections.module.css';
 import { ShortList, TrackList } from '../../default/components/Expandable';
+import { ScrollArrows } from '../../default/components/ScrollArrows';
+import styles from './DetailSections.module.css';
+import row from './Row.module.css';
 
 /** Cast and crew as round portraits in a row; each one leads to the person's titles. */
 export function CastShelf({ cast }: { cast: CastMember[] }) {
   const { t } = useTranslation('theme-glass');
   const headingId = useId();
-  if (cast.length === 0) return null;
+  const people = cast.slice(0, 16);
+  if (people.length === 0) return null;
   return (
     <section className={styles.section} aria-labelledby={headingId}>
       <h2 id={headingId} className={styles.heading}>
         {t('detail.castAndCrew')}
       </h2>
-      <ul className={styles.cast}>
-        {cast.slice(0, 16).map((person) => (
-          <li key={`${person.id}-${person.role ?? person.kind}`}>
-            <AppLink to={paths.person(person.id)} className={styles.person}>
-              <span className={styles.portrait}>
-                <JellyImage
-                  image={person.image}
-                  sizes="7rem"
-                  maxWidth={300}
-                  fallback={
-                    <span className={styles.portraitFallback}>
-                      <Icon name="user" />
-                    </span>
-                  }
-                />
-              </span>
-              <span className={styles.personName}>{person.name}</span>
-              {person.role && <span className={styles.personRole}>{person.role}</span>}
-            </AppLink>
-          </li>
-        ))}
-      </ul>
+      <ScrollArrows classes={row} className={styles.castShelf} count={people.length}>
+        <ul className={styles.cast}>
+          {people.map((person) => (
+            <li key={`${person.id}-${person.role ?? person.kind}`}>
+              <AppLink to={paths.person(person.id)} className={styles.person}>
+                <span className={styles.portrait}>
+                  <JellyImage
+                    image={person.image}
+                    sizes="7rem"
+                    maxWidth={300}
+                    fallback={
+                      <span className={styles.portraitFallback}>
+                        <Icon name="user" />
+                      </span>
+                    }
+                  />
+                </span>
+                <span className={styles.personName}>{person.name}</span>
+                {person.role && <span className={styles.personRole}>{person.role}</span>}
+              </AppLink>
+            </li>
+          ))}
+        </ul>
+      </ScrollArrows>
     </section>
   );
 }

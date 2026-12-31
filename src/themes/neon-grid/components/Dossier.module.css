@@ -165,7 +165,7 @@
 .castList {
   display: flex;
   gap: 1.25rem;
-  margin: 0 calc(var(--page-gutter) * -1);
+  margin: 0;
   padding: 0.5rem var(--page-gutter) 0.75rem;
   overflow-x: auto;
   scrollbar-width: none;

@@ -2,6 +2,15 @@
 
 All notable changes to Jellymorph. Versions follow [Semantic Versioning](https://semver.org/). The release notes on GitHub are also generated automatically from the commits.
 
+## 1.12.1 – 2026-12-31
+
+Every row can be paged with the mouse.
+
+### Fixed
+
+- **Arrows for the mouse where rows had none:** the episodes and the cast in Glass, the episodes and the "Top rated" row in Onyx, and the cast in Classic and Neon Grid could only be scrolled by keyboard, touch pad or touch. The arrows appear when the pointer is over the row, as everywhere else.
+- **Series with many seasons:** with a mouse, the seasons in Classic, Neon Grid and Glass go into a second line instead of out of sight.
+
 ## 1.12.0 – 2026-12-31
 
 Age ratings in their official colors, clearer format labels in one order, and a simpler start with Docker.

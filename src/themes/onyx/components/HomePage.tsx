@@ -8,8 +8,10 @@ import { ThemeSlot } from '../../ThemeSlot';
 import type { HomePageProps } from '../../contract';
 import { homeIsEmpty, rowTitle, splitHero } from '../../default/components/home';
 import { cardTitle, yearText } from '../../default/components/meta';
+import { ScrollArrows } from '../../default/components/ScrollArrows';
 import { EmptyState, ErrorState } from '../../default/components/States';
 import styles from './HomePage.module.css';
+import row from './Row.module.css';
 
 /** ←/→ move between the entries of a row; the list itself never takes focus. */
 function onTrackKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -40,7 +42,7 @@ function RankedRow({ title, items }: { title: string; items: QueryResult<MediaIt
       <h2 id={headingId} className={styles.heading}>
         {title}
       </h2>
-      <div className={styles.rankedViewport}>
+      <ScrollArrows classes={row} count={list.length}>
         {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- keyboard delegation */}
         <ol className={styles.ranked} onKeyDown={onTrackKeyDown}>
           {items.status === 'pending'
@@ -71,7 +73,7 @@ function RankedRow({ title, items }: { title: string; items: QueryResult<MediaIt
                 </li>
               ))}
         </ol>
-      </div>
+      </ScrollArrows>
     </section>
   );
 }

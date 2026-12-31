@@ -199,3 +199,48 @@ for (const theme of THEMES) {
     await expectToFitTheScreen(page);
   });
 }
+
+for (const theme of THEMES) {
+  test(`${theme.name}: a mouse can page through every sideways row @desktop-only`, async ({
+    page,
+  }) => {
+    await useTheme(page, theme);
+    const series = (await demoItems(page, 'Series')).find((item) => item.Name === 'Hafenviertel');
+    if (!series) throw new Error('Hafenviertel is missing in the demo');
+    let found = 0;
+    // The series page so narrow that the cast of the demo does not fit either.
+    for (const [path, width] of [
+      ['/', 800],
+      [`/item/${series.Id}`, 640],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
+      await page.waitForLoadState('networkidle');
+      // Every list that goes on outside the window, marked so it can be found again.
+      const rows = await page.locator('main :is(ul, ol)').evaluateAll(
+        (lists) =>
+          lists
+            .filter((list) => getComputedStyle(list).overflowX === 'auto')
+            .filter((list) => list.scrollWidth > list.clientWidth + 4)
+            .map((list, index) => {
+              list.setAttribute('data-sideways', String(index));
+              return list;
+            }).length,
+      );
+      found += rows;
+      for (let index = 0; index < rows; index += 1) {
+        const list = page.locator(`[data-sideways="${String(index)}"]`);
+        const arrow = list.locator('..').getByRole('button', { name: 'Weiterblättern' });
+        const before = await list.evaluate((element) => element.scrollLeft);
+        await arrow.hover();
+        await expect(arrow).toHaveCSS('opacity', '1');
+        await arrow.click();
+        await expect
+          .poll(() => list.evaluate((element) => element.scrollLeft))
+          .toBeGreaterThan(before);
+      }
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+}

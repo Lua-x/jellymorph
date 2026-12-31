@@ -187,6 +187,7 @@ Themes never call the server themselves. ESLint forbids imports from `@/api`, th
 | `useRouteKey()` (`@/navigation`)               | Changes with every page, e.g. as the `key` for page transitions                   |
 | `useSessionFlag(key)` (`@/ui`)                 | A flag for the browser session, e.g. "boot sequence already shown"                |
 | `useUiSounds()` (`@/hooks`)                    | Whether the user has switched on interface sounds (only with `features.uiSounds`) |
+| `<ScrollArrows>` (`default/components`)        | Arrows for the mouse around a sideways list that is not a `Row`                   |
 | `<RatingButtons>` (`default/components`)       | Thumbs up and thumbs down for films and series (see below)                        |
 | `<ItemAdmin>` (`default/components/admin`)     | "Edit" menu with dialogs for administrators (see below)                           |
 | `useIsAdmin()` (`@/hooks/useAdminAccess`)      | Whether the user administers the server                                           |

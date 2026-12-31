@@ -10,8 +10,10 @@ import { ThemeSlot } from '../../ThemeSlot';
 import { ShortList, TrackList } from '../../default/components/Expandable';
 import { Icon } from '../../default/components/icons';
 import { runtimeText } from '../../default/components/meta';
+import { ScrollArrows } from '../../default/components/ScrollArrows';
 import { EmptyState, ErrorState, LoadingState } from '../../default/components/States';
 import styles from './Detail.module.css';
+import row from './Row.module.css';
 
 /** ←/→ move between the entries of a row; the list itself never takes focus. */
 function onTrackKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -132,7 +134,7 @@ function EpisodeRow({ episodes, nextUpId }: { episodes: MediaItem[]; nextUpId: s
   }, [episodes, nextUpId]);
 
   return (
-    <div className={styles.episodesViewport}>
+    <ScrollArrows classes={row} count={episodes.length}>
       {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- keyboard delegation */}
       <ol ref={listRef} className={styles.episodes} onKeyDown={onTrackKeyDown}>
         {episodes.map((episode) => {
@@ -195,7 +197,7 @@ function EpisodeRow({ episodes, nextUpId }: { episodes: MediaItem[]; nextUpId: s
           );
         })}
       </ol>
-    </div>
+    </ScrollArrows>
   );
 }
 

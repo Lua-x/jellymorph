@@ -17,6 +17,8 @@ import { NeonButton } from './NeonButton';
 import { ScrambleText } from './ScrambleText';
 import { ExpandableText, ShortList, TrackList } from '../../default/components/Expandable';
 import { RatingButtons } from '../../default/components/RatingButtons';
+import { ScrollArrows } from '../../default/components/ScrollArrows';
+import row from './Row.module.css';
 
 /** "Play", or "Resume from …" plus "Start over" for a started video. */
 export function PlayActions({
@@ -295,28 +297,30 @@ export function CastList({ cast }: { cast: CastMember[] }) {
       <h2 id={headingId} className={styles.sectionTitle}>
         {t('detail.cast')}
       </h2>
-      <ul className={styles.castList}>
-        {people.map((person) => (
-          <li key={`${person.id}-${person.role ?? ''}`}>
-            <AppLink to={paths.person(person.id)} className={styles.person}>
-              <span className={styles.personImage}>
-                <JellyImage
-                  image={person.image}
-                  sizes="8rem"
-                  maxWidth={360}
-                  fallback={
-                    <span className={styles.personFallback}>
-                      <Icon name="user" />
-                    </span>
-                  }
-                />
-              </span>
-              <span className={styles.personName}>{person.name}</span>
-              {person.role && <span className={styles.personRole}>{person.role}</span>}
-            </AppLink>
-          </li>
-        ))}
-      </ul>
+      <ScrollArrows classes={row} count={people.length}>
+        <ul className={styles.castList}>
+          {people.map((person) => (
+            <li key={`${person.id}-${person.role ?? ''}`}>
+              <AppLink to={paths.person(person.id)} className={styles.person}>
+                <span className={styles.personImage}>
+                  <JellyImage
+                    image={person.image}
+                    sizes="8rem"
+                    maxWidth={360}
+                    fallback={
+                      <span className={styles.personFallback}>
+                        <Icon name="user" />
+                      </span>
+                    }
+                  />
+                </span>
+                <span className={styles.personName}>{person.name}</span>
+                {person.role && <span className={styles.personRole}>{person.role}</span>}
+              </AppLink>
+            </li>
+          ))}
+        </ul>
+      </ScrollArrows>
     </section>
   );
 }

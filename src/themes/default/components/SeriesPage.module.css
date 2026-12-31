@@ -73,6 +73,13 @@
   scrollbar-width: none;
 }
 
+/* With a mouse, many seasons go into a second line instead of out of sight. */
+@media (hover: hover) {
+  .tabs {
+    flex-wrap: wrap;
+  }
+}
+
 .tab {
   display: inline-flex;
   flex: none;

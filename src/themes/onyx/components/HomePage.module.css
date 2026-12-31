@@ -31,10 +31,6 @@
 
 /* --- Ranked row: a large outlined number beside each poster ---------------------------------- */
 
-.rankedViewport {
-  margin: 0 calc(var(--page-gutter) * -1);
-}
-
 .ranked {
   display: flex;
   gap: 1rem;

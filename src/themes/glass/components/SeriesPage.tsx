@@ -9,10 +9,12 @@ import { JellyImage } from '@/ui/JellyImage';
 import type { SeriesPageProps } from '../../contract';
 import { Icon } from '../../default/components/icons';
 import { runtimeText } from '../../default/components/meta';
+import { ScrollArrows } from '../../default/components/ScrollArrows';
 import { EmptyState, ErrorState, LoadingState } from '../../default/components/States';
 import { CastShelf, InfoPanel, SimilarShelf } from './DetailSections';
 import { DetailStage } from './DetailStage';
 import { GlassButton } from './GlassButton';
+import row from './Row.module.css';
 import styles from './SeriesPage.module.css';
 import { useLift } from './useLift';
 
@@ -163,13 +165,15 @@ function EpisodeShelf({ episodes, nextUpId }: { episodes: MediaItem[]; nextUpId:
   }, [episodes, nextUpId]);
 
   return (
-    <ol ref={trackRef} className={styles.shelf}>
-      {episodes.map((episode) => (
-        <li key={episode.id} className={styles.slot}>
-          <EpisodeCard episode={episode} next={episode.id === nextUpId} />
-        </li>
-      ))}
-    </ol>
+    <ScrollArrows classes={row} className={styles.episodes} count={episodes.length}>
+      <ol ref={trackRef} className={styles.shelf}>
+        {episodes.map((episode) => (
+          <li key={episode.id} className={styles.slot}>
+            <EpisodeCard episode={episode} next={episode.id === nextUpId} />
+          </li>
+        ))}
+      </ol>
+    </ScrollArrows>
   );
 }
 

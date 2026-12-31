@@ -46,9 +46,17 @@
   padding: 0.3125rem;
   overflow-x: auto;
   border: 1px solid var(--gl-glass-border);
-  border-radius: 999px;
+  /* Half the height of one line: a pill, also around several lines. */
+  border-radius: 1.625rem;
   background: var(--color-surface);
   scrollbar-width: none;
+}
+
+/* With a mouse, many seasons go into a second line instead of out of sight. */
+@media (hover: hover) {
+  .tabs {
+    flex-wrap: wrap;
+  }
 }
 
 .tab {
@@ -83,14 +91,23 @@
 }
 
 /* Episodes: a shelf with room for lifted stills. */
-.shelf {
+.episodes {
   --per-row: 3.4;
   --gap: 1.5rem;
+}
 
+/* The arrows sit in the middle of the stills (16:9), not of the texts below them. */
+.episodes > button {
+  top: calc(
+    (100vw - 2 * var(--page-gutter) - (var(--per-row) - 1) * var(--gap)) / var(--per-row) * 9 / 32
+  );
+}
+
+.shelf {
   position: relative;
   display: flex;
   gap: var(--gap);
-  margin: -1rem calc(var(--page-gutter) * -1) -1rem;
+  margin: -1rem 0;
   padding: 1.5rem var(--page-gutter) 1.5rem;
   overflow-x: auto;
   list-style: none;
@@ -303,20 +320,20 @@
 }
 
 @media (max-width: 90rem) {
-  .shelf {
+  .episodes {
     --per-row: 2.6;
   }
 }
 
 @media (max-width: 64rem) {
-  .shelf {
+  .episodes {
     --per-row: 2.2;
     --gap: 1rem;
   }
 }
 
 @media (max-width: 40rem) {
-  .shelf {
+  .episodes {
     --per-row: 1.25;
   }
 }
