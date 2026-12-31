@@ -23,6 +23,7 @@ export async function fetchNextEpisode(
       {
         seriesId,
         startItemId: episodeId,
+        isMissing: false,
         limit: 2,
         enableUserData: true,
         enableImageTypes: ['Primary', 'Thumb', 'Backdrop'],

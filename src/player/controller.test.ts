@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
 import { createApi } from '@/api/client';
 import { episodes, movies, type MockItem } from '@/mocks/catalog';
 import { DEMO_USERS } from '@/mocks/fixtures';
-import { mockState, resetMockServer, TEST_SERVER_URL } from '@/mocks/node';
+import { mockState, resetMockServer, server, TEST_SERVER_URL } from '@/mocks/node';
 import { DEFAULT_PLAYER_PREFERENCES } from '@/settings/store';
 import { CHROME } from '@/test/capabilities';
 import { fakeNativePlayer, flushNative } from '@/test/native-player';
@@ -86,6 +87,7 @@ function createController(
     onFinished: vi.fn(),
     onPlayNext: vi.fn(),
     onStopped: vi.fn(),
+    onSubtitleError: vi.fn(),
     onPreferencesChange: vi.fn(),
   };
   const controller = new PlaybackController({
@@ -344,6 +346,56 @@ describe('PlaybackController', () => {
     });
     expect(engines[1]?.url).toContain('SubtitleMethod=Encode');
     expect(video.querySelector('track')).toBeNull();
+  });
+
+  it('says when subtitles cannot be loaded and lets them be chosen again', async () => {
+    server.use(http.get(/\/Subtitles\//, () => new HttpResponse(null, { status: 500 })));
+    const { factory } = engineFactory();
+    const { controller, callbacks } = createController(directPlayable([...movies]), factory);
+    await controller.start();
+    await settle();
+    const text = store.getState().subtitleTracks.find((track) => track.codec === 'subrip');
+    controller.selectSubtitle(text?.index ?? null);
+    expect(store.getState().subtitleIndex).toBe(text?.index);
+    await vi.waitFor(() => {
+      expect(callbacks.onSubtitleError).toHaveBeenCalledOnce();
+    });
+    expect(store.getState().subtitleIndex).toBeNull();
+  });
+
+  it('counts an episode as watched when its credits begin early', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      // Credits from 48 s of 60 s on, i.e. at 80 %.
+      server.use(
+        http.get('*/MediaSegments/:itemId', () =>
+          HttpResponse.json({
+            Items: [{ Id: 'outro', Type: 'Outro', StartTicks: 480_000_000, EndTicks: 580_000_000 }],
+          }),
+        ),
+      );
+      const userId = alex?.id ?? '';
+      const episode = directPlayable([...episodes]);
+      mockState.library.set(userId, episode.id, { played: false, positionTicks: 0 });
+      const { factory } = engineFactory();
+      const { controller, callbacks } = createController(episode, factory, { start: 40 });
+      await controller.start();
+      await settle();
+      video.currentTime = 48.5;
+      video.dispatchEvent(new Event('timeupdate'));
+      await vi.waitFor(() => {
+        expect(store.getState().nextUp).not.toBeNull();
+      });
+      controller.playNext();
+      expect(callbacks.onPlayNext).toHaveBeenCalled();
+      // The old video keeps running until the next one takes over.
+      video.currentTime = 48.7;
+      video.dispatchEvent(new Event('timeupdate'));
+      await controller.destroy();
+      expect(mockState.library.get(userId, episode.id).played).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('reports the stop with the position and saves it on the server', async () => {

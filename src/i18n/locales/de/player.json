@@ -30,6 +30,7 @@
   "audio": "Audio",
   "subtitles": "Untertitel",
   "subtitlesOff": "Aus",
+  "subtitlesFailed": "Die Untertitel konnten nicht geladen werden. Wähle sie gleich noch einmal aus.",
   "forced": "erzwungen",
   "burnedIn": "eingebrannt",
   "burnInStyled": "Gestaltete Untertitel einbrennen",

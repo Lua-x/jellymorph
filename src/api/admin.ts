@@ -35,6 +35,9 @@ const EDITABLE_IMAGES: readonly EditableImageType[] = [
   'Art',
 ];
 
+/** These calls wait for metadata providers, uploads or slow disks: longer than the usual limit. */
+const PATIENT = { timeout: 0 };
+
 function dateOnly(value: string | null | undefined): string | null {
   return value ? value.slice(0, 10) : null;
 }
@@ -190,16 +193,15 @@ export async function applyIdentity(
   result: RemoteSearchResult,
   replaceAllImages: boolean,
 ) {
-  await getItemLookupApi(api).applySearchCriteria({
-    itemId,
-    remoteSearchResult: result,
-    replaceAllImages,
-  });
+  await getItemLookupApi(api).applySearchCriteria(
+    { itemId, remoteSearchResult: result, replaceAllImages },
+    PATIENT,
+  );
 }
 
 /** Deletes the item and its files on the server. */
 export async function deleteItem(api: Api, itemId: string) {
-  await getLibraryApi(api).deleteItem({ itemId });
+  await getLibraryApi(api).deleteItem({ itemId }, PATIENT);
 }
 
 export async function fetchItemImages(
@@ -268,7 +270,7 @@ export async function downloadRemoteImage(
   type: EditableImageType,
   imageUrl: string,
 ) {
-  await getRemoteImageApi(api).downloadRemoteImage({ itemId, type: type, imageUrl });
+  await getRemoteImageApi(api).downloadRemoteImage({ itemId, type: type, imageUrl }, PATIENT);
 }
 
 /**
@@ -286,7 +288,7 @@ export async function uploadItemImage(
   await api.axiosInstance.post(
     api.getUri(`/Items/${encodeURIComponent(itemId)}/Images/${type}`),
     body,
-    { headers: { Authorization: api.authorizationHeader, 'Content-Type': file.type } },
+    { ...PATIENT, headers: { Authorization: api.authorizationHeader, 'Content-Type': file.type } },
   );
 }
 
@@ -329,7 +331,7 @@ export async function searchSubtitles(
 }
 
 export async function downloadSubtitle(api: Api, itemId: string, subtitleId: string) {
-  await getSubtitleApi(api).downloadRemoteSubtitles({ itemId, subtitleId });
+  await getSubtitleApi(api).downloadRemoteSubtitles({ itemId, subtitleId }, PATIENT);
 }
 
 /** Uploads a subtitle file; the server stores it next to the video. */
@@ -340,16 +342,19 @@ export async function uploadSubtitle(
   options: { language: string; forced: boolean; hearingImpaired: boolean },
 ) {
   const format = file.name.split('.').pop()?.toLowerCase() ?? 'srt';
-  await getSubtitleApi(api).uploadSubtitle({
-    itemId,
-    uploadSubtitleDto: {
-      Language: options.language,
-      Format: format,
-      IsForced: options.forced,
-      IsHearingImpaired: options.hearingImpaired,
-      Data: await fileAsBase64(file),
+  await getSubtitleApi(api).uploadSubtitle(
+    {
+      itemId,
+      uploadSubtitleDto: {
+        Language: options.language,
+        Format: format,
+        IsForced: options.forced,
+        IsHearingImpaired: options.hearingImpaired,
+        Data: await fileAsBase64(file),
+      },
     },
-  });
+    PATIENT,
+  );
 }
 
 export async function deleteSubtitle(api: Api, itemId: string, index: number) {

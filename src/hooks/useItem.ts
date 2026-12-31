@@ -6,6 +6,7 @@ import {
   fetchSeasons,
   fetchSeriesStartEpisode,
   fetchSimilar,
+  firstSeason,
 } from '@/api/items';
 import type { ItemDetail, MediaItem, QueryResult, Season } from '@/domain/types';
 import { queryKeys } from './query-keys';
@@ -65,7 +66,7 @@ export function useSeries(seriesId: string, requestedSeasonId: string | null): S
   if (requestedSeasonId && seasonIds.includes(requestedSeasonId))
     selectedSeasonId = requestedSeasonId;
   else if (nextUpSeason && seasonIds.includes(nextUpSeason)) selectedSeasonId = nextUpSeason;
-  else selectedSeasonId = seasonIds[0] ?? null;
+  else selectedSeasonId = firstSeason(seasons.data ?? [])?.id ?? null;
 
   const episodes = useQuery({
     queryKey: queryKeys.episodes(key, seriesId, selectedSeasonId ?? ''),

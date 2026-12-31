@@ -30,6 +30,7 @@
   "audio": "Audio",
   "subtitles": "Subtitles",
   "subtitlesOff": "Off",
+  "subtitlesFailed": "The subtitles could not be loaded. Try choosing them again in a moment.",
   "forced": "forced",
   "burnedIn": "burned in",
   "burnInStyled": "Burn in styled subtitles",

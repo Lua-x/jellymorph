@@ -130,6 +130,8 @@ export function ImagesDialog({ item, onClose }: { item: ItemDetail; onClose: () 
                   variant="ghost"
                   icon={<Icon name="trash" />}
                   busy={busy === `delete-${String(image.index)}`}
+                  // The server numbers the rest anew after every removal.
+                  disabled={busy !== null}
                   aria-label={t('admin.imagesDialog.delete')}
                   onClick={() => {
                     run(

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBackdropClick } from '@/ui/useBackdropClick';
 import { Icon } from '../icons';
 import styles from './Admin.module.css';
 
@@ -38,6 +39,7 @@ export function AdminDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef(onClose);
   const titleId = useId();
+  const backdrop = useBackdropClick(onClose);
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -68,7 +70,7 @@ export function AdminDialog({
 
   return (
     // The backdrop click closes; keyboard users have Escape and the close button.
-    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions, jsx-a11y-x/click-events-have-key-events
+
     <dialog
       ref={ref}
       className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog}
@@ -77,9 +79,7 @@ export function AdminDialog({
         event.preventDefault();
         onClose();
       }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+      {...backdrop}
     >
       <header className={styles.header}>
         <h2 id={titleId} className={styles.title}>

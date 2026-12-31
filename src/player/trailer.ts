@@ -72,6 +72,11 @@ export async function startTrailerPreview({
   }
   video.muted = true;
   await engine.load(plan.url, 0);
+  // Scrolled away or another title while it loaded: it must not start any more.
+  if (aborted()) {
+    stop();
+    return null;
+  }
   // Autoplay rules may refuse even muted playback; then the backdrop simply stays.
   await video.play().catch(() => {
     stop();

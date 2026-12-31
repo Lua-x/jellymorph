@@ -32,4 +32,11 @@ location /jellyfin/ {
     proxy_read_timeout 1h;
     proxy_send_timeout 1h;
     client_max_body_size 100m;
+
+    # These addresses carry the access key, and nginx repeats the whole address in its error
+    # messages. The access log still shows when such a request fails (status 502 or 504).
+    location ~* ^/jellyfin/(?:socket|videos|audio)(?:/|$) {
+        error_log /dev/stderr crit;
+        proxy_pass ${JM_PROXY_TARGET}$jellyfin_rest;
+    }
 }

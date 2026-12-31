@@ -70,9 +70,12 @@ export function parseUserSettings(raw: unknown): Partial<UserSettings> {
 const PREFIX = 'jellymorph.';
 export const SCHEMA_VERSION = 1;
 
-/** Flat string keys for DisplayPreferences.CustomPrefs. */
-export function toCustomPrefs(settings: UserSettings): Record<string, string> {
-  return {
+/** Flat string keys for DisplayPreferences.CustomPrefs; with `only`, just these settings. */
+export function toCustomPrefs(
+  settings: UserSettings,
+  only?: readonly (keyof UserSettings)[],
+): Record<string, string> {
+  const prefs = {
     [`${PREFIX}version`]: String(SCHEMA_VERSION),
     [`${PREFIX}theme`]: settings.theme,
     [`${PREFIX}colorScheme`]: settings.colorScheme,
@@ -83,6 +86,9 @@ export function toCustomPrefs(settings: UserSettings): Record<string, string> {
     [`${PREFIX}pickerUnwatched`]: String(settings.pickerUnwatched),
     [`${PREFIX}layout`]: layoutToJson(settings.layout),
   };
+  if (!only) return prefs;
+  const keys = new Set(['version', ...only].map((key) => PREFIX + key));
+  return Object.fromEntries(Object.entries(prefs).filter(([key]) => keys.has(key)));
 }
 
 /**

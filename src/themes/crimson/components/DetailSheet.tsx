@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { takeOverlayOpener } from '@/navigation/overlay';
+import { useBackdropClick } from '@/ui/useBackdropClick';
 import type { Presentation } from '../../contract';
 import { Icon } from '../../default/components/icons';
 import styles from './DetailSheet.module.css';
@@ -38,6 +39,7 @@ export function DetailSheet({
 }) {
   const { t } = useTranslation('theme-crimson');
   const dialogRef = useRef<HTMLDivElement>(null);
+  const backdrop = useBackdropClick(onClose);
   const modal = presentation === 'modal';
 
   useEffect(() => {
@@ -111,14 +113,8 @@ export function DetailSheet({
   }
   return (
     // The backdrop only closes on a pointer click; keyboard users have Escape and the button.
-    // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-static-element-interactions
-    <div
-      className={styles.overlay}
-      data-overlay-open
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+
+    <div className={styles.overlay} data-overlay-open {...backdrop}>
       {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- dialog keys */}
       <div
         ref={dialogRef}

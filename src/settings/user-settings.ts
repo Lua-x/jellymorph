@@ -15,17 +15,18 @@ interface UserSettingsState {
   owner: string | null;
   values: UserSettings | null;
   /**
-   * A local change has not reached the server yet (offline, failed save, page closed during
-   * the save delay). Then the local values win over the server's on the next start.
+   * Settings changed here that have not reached the server yet (offline, failed save, page
+   * closed during the save delay). Only these win over the server's values and are sent to it,
+   * so two devices never undo each other's changes.
    */
-  pending: boolean;
+  changed: readonly (keyof UserSettings)[];
   sync: SyncState;
   /** Increases with every local change that still has to reach the server. */
   revision: number;
   /** Loads the stored values of a user (or `defaults` on the first visit). */
   activate: (owner: string, defaults: UserSettings) => void;
   deactivate: () => void;
-  /** Values from the server; they win over local ones and are not sent back. */
+  /** Values from the server; they win over local ones except for unsent changes. */
   applyFromServer: (values: Partial<UserSettings>) => void;
   update: (patch: Partial<UserSettings>) => void;
   /** The server confirmed the values of `revision`. */
@@ -39,17 +40,30 @@ export function ownerOf(key: { serverId: string; userId: string }): string {
   return `${key.serverId}:${key.userId}`;
 }
 
-function readStored(owner: string): { values: Partial<UserSettings>; pending: boolean } {
+const keysOf = (values: Partial<UserSettings>) => Object.keys(values) as (keyof UserSettings)[];
+
+function readStored(owner: string): {
+  values: Partial<UserSettings>;
+  changed: (keyof UserSettings)[];
+} {
   const raw = readJson('local', storageKey(owner));
   if (typeof raw === 'object' && raw !== null && 'values' in raw) {
-    const record = raw as { values: unknown; pending?: unknown };
-    return { values: parseUserSettings(record.values), pending: record.pending === true };
+    const record = raw as { values: unknown; changed?: unknown; pending?: unknown };
+    const values = parseUserSettings(record.values);
+    // Up to 1.11.1 only `pending` was kept, for all settings together.
+    const isChanged = (key: string) =>
+      Array.isArray(record.changed) ? record.changed.includes(key) : record.pending === true;
+    return { values, changed: keysOf(values).filter(isChanged) };
   }
-  return { values: parseUserSettings(raw), pending: false };
+  return { values: parseUserSettings(raw), changed: [] };
 }
 
-function remember(owner: string, values: UserSettings, pending: boolean): void {
-  writeJson('local', storageKey(owner), { values, pending });
+function remember(
+  owner: string,
+  values: UserSettings,
+  changed: readonly (keyof UserSettings)[],
+): void {
+  writeJson('local', storageKey(owner), { values, changed });
   const device = useDeviceSettings.getState();
   device.setAppearance({
     theme: values.theme,
@@ -62,7 +76,7 @@ function remember(owner: string, values: UserSettings, pending: boolean): void {
 export const useUserSettings = create<UserSettingsState>()((set, get) => ({
   owner: null,
   values: null,
-  pending: false,
+  changed: [],
   sync: 'idle',
   revision: 0,
 
@@ -70,35 +84,38 @@ export const useUserSettings = create<UserSettingsState>()((set, get) => ({
     if (get().owner === owner && get().values) return;
     const stored = readStored(owner);
     const values = { ...defaults, ...stored.values };
-    set({ owner, values, pending: stored.pending, sync: 'idle', revision: 0 });
-    remember(owner, values, stored.pending);
+    set({ owner, values, changed: stored.changed, sync: 'idle', revision: 0 });
+    remember(owner, values, stored.changed);
   },
 
   deactivate: () => {
-    set({ owner: null, values: null, pending: false, sync: 'idle', revision: 0 });
+    set({ owner: null, values: null, changed: [], sync: 'idle', revision: 0 });
   },
 
   applyFromServer: (patch) => {
-    const { owner, values } = get();
+    const { owner, values, changed } = get();
     if (!owner || !values) return;
-    const next = { ...values, ...parseUserSettings(patch) };
-    set({ values: next, pending: false });
-    remember(owner, next, false);
+    const own = Object.fromEntries(changed.map((key) => [key, values[key]]));
+    const next = { ...values, ...parseUserSettings(patch), ...own };
+    set({ values: next });
+    remember(owner, next, changed);
   },
 
   update: (patch) => {
-    const { owner, values, revision } = get();
+    const { owner, values, changed, revision } = get();
     if (!owner || !values) return;
-    const next = { ...values, ...parseUserSettings(patch) };
-    set({ values: next, pending: true, revision: revision + 1 });
-    remember(owner, next, true);
+    const parsed = parseUserSettings(patch);
+    const next = { ...values, ...parsed };
+    const nextChanged = [...new Set([...changed, ...keysOf(parsed)])];
+    set({ values: next, changed: nextChanged, revision: revision + 1 });
+    remember(owner, next, nextChanged);
   },
 
   markSynced: (revision) => {
     const { owner, values } = get();
     if (!owner || !values || get().revision !== revision) return;
-    set({ pending: false });
-    remember(owner, values, false);
+    set({ changed: [] });
+    remember(owner, values, []);
   },
 
   setSync: (sync) => {

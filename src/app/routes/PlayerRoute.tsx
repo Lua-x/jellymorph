@@ -8,6 +8,7 @@ import { isDesktopApp } from '@/player/desktop';
 import { usePlayer } from '@/player/usePlayer';
 import { ThemeSlot } from '@/themes/ThemeSlot';
 import { useActiveTheme } from '@/themes/context';
+import { ToastViewport } from '../ToastViewport';
 
 /**
  * The player is dark in every color scheme: the stage re-applies the active theme with its dark
@@ -140,6 +141,8 @@ function PlayerScreen({ itemId, startSeconds }: { itemId: string; startSeconds: 
         </>
       )}
       <ThemeSlot name="PlayerOverlay" props={{ player: model }} />
+      {/* In full screen only the stage is visible, not the messages of the page around it. */}
+      {model.fullscreen && <ToastViewport />}
     </main>
   );
 }

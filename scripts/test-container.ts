@@ -370,6 +370,17 @@ async function proxy() {
     assert.equal((await get(port, '/jellyfin/System/Info/Public')).response.status, 502);
   });
 
+  await check('keeps access keys out of its log', container, async () => {
+    // Also in the error messages: Jellyfin is not reachable yet.
+    for (const path of ['Videos/1/stream', 'videos/1/master.m3u8', 'socket'])
+      await get(port, `/jellyfin/${path}?ApiKey=secret-key`);
+    await waitFor(
+      () => Promise.resolve(logsOf(container).includes('GET /jellyfin/socket HTTP')),
+      'the requests to appear in the log',
+    );
+    assert.ok(!logsOf(container).includes('secret-key'), 'the log contains the access key');
+  });
+
   const upstream = `${PREFIX}-upstream`;
   docker(['rm', '-f', upstream], { allowFailure: true });
   docker([

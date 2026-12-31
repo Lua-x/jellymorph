@@ -53,6 +53,8 @@ export interface ControllerOptions {
   /** Read at the moment it matters, so a changed setting applies right away. */
   autoplayNext: () => boolean;
   onPreferencesChange: (patch: Partial<PlayerPreferences>) => void;
+  /** The chosen subtitles could not be loaded and are switched off again. */
+  onSubtitleError: () => void;
   /** Playback finished without a following episode, or the player should close. */
   onFinished: () => void;
   onPlayNext: (item: MediaItem, startSeconds: number) => void;
@@ -96,6 +98,8 @@ export class PlaybackController {
   private segments: PlayerSegment[] = [];
   private nextItem: MediaItem | null = null;
   private nextCancelled = false;
+  /** Went on to the next episode from its offer: this one counts as watched to the end. */
+  private watchedToEnd = false;
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
   private stallTimer: ReturnType<typeof setInterval> | null = null;
   private stallSince: number | null = null;
@@ -143,7 +147,7 @@ export class PlaybackController {
       mediaSourceId: plan.mediaSourceId,
       playSessionId: plan.playSessionId,
       method: plan.method,
-      positionSeconds: this.position,
+      positionSeconds: this.watchedToEnd ? this.state.duration : this.position,
       paused: this.options.video.paused,
       muted: this.options.video.muted,
       volume: this.options.video.volume,
@@ -353,7 +357,12 @@ export class PlaybackController {
       if (this.plan === plan && this.state.subtitleIndex === index)
         this.subtitles?.show(vtt, source);
     } catch (error) {
-      if (!this.destroyed) console.warn('Subtitles could not be loaded', error);
+      if (this.destroyed) return;
+      console.warn('Subtitles could not be loaded', error);
+      if (this.plan !== plan || this.state.subtitleIndex !== index) return;
+      // Off again, so the menu tells the truth and they can be chosen once more.
+      this.set({ subtitleIndex: null });
+      this.options.onSubtitleError();
     }
   }
 
@@ -794,6 +803,8 @@ export class PlaybackController {
     const next = this.nextItem;
     if (!next) return;
     this.stopCountdown();
+    // Jellyfin only counts an episode as watched from 90 % on, but credits can begin earlier.
+    if (this.state.nextUp) this.watchedToEnd = true;
     const resume =
       next.userData.positionTicks > 0 && !next.userData.played
         ? next.userData.positionTicks / 10_000_000

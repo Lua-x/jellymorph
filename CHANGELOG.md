@@ -2,6 +2,26 @@
 
 All notable changes to Jellymorph. Versions follow [Semantic Versioning](https://semver.org/). The release notes on GitHub are also generated automatically from the commits.
 
+## 1.11.2 – 2026-12-31
+
+Nine fixes found in a review of the whole project.
+
+### Fixed
+
+- **Settings on several devices:** a change on one device no longer undoes what another one saved meanwhile.
+- **Subtitles of large files** appear however long the server needs to extract them; before, they were given up after 20 seconds without a word. When they cannot be loaded, the player says so.
+- **Finished episodes** no longer stay in "Continue watching" when their credits begin early and the next episode starts.
+- **Play on a series** starts with the first real episode instead of a special, and never with an episode the server has no file for. The series page opens with the first season instead of the specials.
+- **"Next episode automatically" switched off** stays off in the player after a reload and in films and episodes over ten minutes.
+- **Deleting subtitles and pictures:** two quick clicks no longer remove the wrong file.
+- **Edit dialogs** stay open when you select text and let go of the mouse outside, as do the details in Crimson.
+- **Identifying titles, uploading pictures and other slow tasks** are no longer reported as failed after 20 seconds.
+- **The title stage** keeps changing when you scroll away while a trailer loads.
+
+### Security
+
+- **The container's log no longer contains access keys.** With `JELLYFIN_PROXY_TARGET`, it recorded the addresses of streams together with the user's key. If you have passed on such a log, sign out the devices concerned in Jellyfin (_Dashboard → Devices_).
+
 ## 1.11.1 – 2026-12-31
 
 The interface is as large as in 1.8.0 again.

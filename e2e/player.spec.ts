@@ -107,6 +107,22 @@ test('skips the intro and moves on to the next episode', async ({ page }) => {
   await expect(page).toHaveURL(/\/play\/\w+\?start=\d+$/);
 });
 
+test('without autoplay the next episode waits, also after a reload', async ({ page }) => {
+  const episode = (await demoItems(page, 'Episode')).find(directPlayable);
+  if (!episode) throw new Error('No direct play episode');
+  await page.goto('/settings');
+  const toggle = page.getByRole('switch', { name: 'Nächste Folge automatisch abspielen' });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  // The demo server keeps the change in this tab.
+  await page.waitForTimeout(1000);
+  await page.goto(`/play/${episode.Id}?start=46`);
+  await ensurePlaying(page);
+  const nextUp = page.getByRole('region', { name: 'Nächste Folge' });
+  await expect(nextUp).toBeVisible();
+  await expect(nextUp.getByRole('timer')).toHaveCount(0);
+});
+
 test('falls back to transcoding when the file cannot be decoded', async ({ page }) => {
   const movie = (await demoItems(page, 'Movie')).find(directPlayable);
   if (!movie) throw new Error('No direct play title');

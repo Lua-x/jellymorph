@@ -4,7 +4,12 @@ import { fetchDisplayPreferences, saveDisplayPreferences } from '@/api/preferenc
 import type { DisplayPreferencesDto } from '@jellyfin/sdk/lib/generated-client/models/display-preferences-dto';
 import { getActiveSession, useSessionStore } from '@/api/session-store';
 import { useAppConfig } from '@/config/context';
-import { defaultUserSettings, fromCustomPrefs, toCustomPrefs } from '@/settings/schema';
+import {
+  defaultUserSettings,
+  fromCustomPrefs,
+  toCustomPrefs,
+  type UserSettings,
+} from '@/settings/schema';
 import { useDeviceSettings } from '@/settings/store';
 import { ownerOf, useUserSettings } from '@/settings/user-settings';
 import { useToasts } from '@/ui/toast-store';
@@ -20,8 +25,8 @@ export function retrySettingsSave(): void {
 
 /**
  * Keeps the signed-in user's settings in sync with the server (architecture §10): local values
- * apply at once, the server's values win after sign-in, and changes are written back bundled
- * after one second.
+ * apply at once, the server's values win after sign-in, and what was changed here is written
+ * back bundled after one second.
  */
 export function useSettingsSync(): void {
   const { defaultTheme } = useAppConfig();
@@ -48,20 +53,36 @@ export function useSettingsSync(): void {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let dirty = false;
-    // Last known server state; values of other app versions in it are kept when saving.
-    let base: DisplayPreferencesDto = {};
+    // Last known server state, for the save of a closing page.
+    let base: DisplayPreferencesDto | null = null;
+    let latestSave = 0;
+
+    /** Resolves to false when a newer save took over; that one sends these changes too. */
+    const write = async (
+      values: UserSettings,
+      changed: readonly (keyof UserSettings)[],
+      keepalive: boolean,
+    ) => {
+      const id = ++latestSave;
+      // Another device may have saved meanwhile: read again and send only what was changed here.
+      if (!keepalive || !base) base = await fetchDisplayPreferences(api, userId);
+      if (id !== latestSave) return false;
+      dirty = false;
+      const isStored = fromCustomPrefs(base.CustomPrefs) !== null;
+      const prefs = toCustomPrefs(values, isStored ? changed : undefined);
+      base = await saveDisplayPreferences(api, userId, base, prefs, { keepalive });
+      return true;
+    };
 
     const save = (keepalive = false) => {
       clearTimeout(timer);
       const state = useUserSettings.getState();
       if (state.owner !== owner || !state.values) return;
-      dirty = false;
       const revision = state.revision;
       state.setSync('saving');
-      saveDisplayPreferences(api, userId, base, toCustomPrefs(state.values), { keepalive }).then(
-        (saved) => {
-          base = saved;
-          if (useUserSettings.getState().owner !== owner) return;
+      write(state.values, state.changed, keepalive).then(
+        (written) => {
+          if (!written || useUserSettings.getState().owner !== owner) return;
           state.markSynced(revision);
           state.setSync('saved');
         },
@@ -91,17 +112,14 @@ export function useSettingsSync(): void {
     window.addEventListener('pagehide', onPageHide);
 
     store.setSync('loading');
-    const revisionAtStart = useUserSettings.getState().revision;
     fetchDisplayPreferences(api, userId, controller.signal).then(
       (stored) => {
         base = stored;
         const server = fromCustomPrefs(stored.CustomPrefs);
-        const current = useUserSettings.getState();
-        const changedMeanwhile = current.revision !== revisionAtStart;
-        // The server wins after a sign-in. Local values are uploaded instead when the server has
-        // none yet or a local change never reached it; a change made while loading is newest.
-        if (server && !changedMeanwhile && !current.pending) current.applyFromServer(server);
-        else if (!changedMeanwhile) schedule();
+        // The server wins after a sign-in, except for changes it has not received yet. Without
+        // any values on the server, the local ones are uploaded.
+        if (server) useUserSettings.getState().applyFromServer(server);
+        if (!server || useUserSettings.getState().changed.length > 0) schedule();
         if (useUserSettings.getState().sync === 'loading')
           useUserSettings.getState().setSync('idle');
       },

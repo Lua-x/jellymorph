@@ -29,8 +29,8 @@ export async function fetchDisplayPreferences(
 }
 
 /**
- * Writes our values on top of `base`. No read before the write, so a save still works with
- * `keepalive` while the page closes.
+ * Writes our values on top of `base`, the stored state read just before: Jellyfin replaces the
+ * whole set. The read is the caller's, because a closing page (`keepalive`) has no time for it.
  */
 export async function saveDisplayPreferences(
   api: Api,

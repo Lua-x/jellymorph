@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(jellymorph-desktop VERSION 1.11.1 LANGUAGES CXX)
+project(jellymorph-desktop VERSION 1.11.2 LANGUAGES CXX)
 
 # Below 20 the Windows SDK's C++/WinRT headers use coroutines that Visual Studio 2026 rejects.
 set(CMAKE_CXX_STANDARD 20)

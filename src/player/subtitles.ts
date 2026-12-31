@@ -26,7 +26,8 @@ export async function fetchVtt(
       routeIndex: source.index,
       routeFormat: 'vtt',
     },
-    { signal, responseType: 'text' },
+    // Jellyfin reads the whole file to extract an embedded track, minutes for a large one.
+    { signal, responseType: 'text', timeout: 0 },
   );
   return typeof data === 'string' ? data : await (data as Blob).text();
 }

@@ -104,12 +104,27 @@ describe('user settings store', () => {
   it('remembers that a change has not reached the server yet', () => {
     useUserSettings.getState().activate(owner, defaultUserSettings('default'));
     useUserSettings.getState().update({ motion: 'full' });
-    expect(useUserSettings.getState().pending).toBe(true);
+    expect(useUserSettings.getState().changed).toEqual(['motion']);
     useUserSettings.getState().deactivate();
     useUserSettings.getState().activate(owner, defaultUserSettings('default'));
-    expect(useUserSettings.getState().pending).toBe(true);
+    expect(useUserSettings.getState().changed).toEqual(['motion']);
+    // The server's values win, except for that change.
+    useUserSettings.getState().applyFromServer({ motion: 'reduced', colorScheme: 'dark' });
+    expect(useUserSettings.getState().values).toMatchObject({
+      motion: 'full',
+      colorScheme: 'dark',
+    });
     useUserSettings.getState().markSynced(0);
-    expect(useUserSettings.getState().pending).toBe(false);
+    expect(useUserSettings.getState().changed).toEqual([]);
+  });
+
+  it('keeps a change stored by 1.11.1 or older', () => {
+    localStorage.setItem(
+      `jellymorph.user.${owner}`,
+      JSON.stringify({ values: { motion: 'full' }, pending: true }),
+    );
+    useUserSettings.getState().activate(owner, defaultUserSettings('default'));
+    expect(useUserSettings.getState().changed).toEqual(['motion']);
   });
 
   it('applies server values without marking them as changes to upload', () => {

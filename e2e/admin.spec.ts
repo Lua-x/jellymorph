@@ -209,6 +209,51 @@ test.describe('as an administrator', () => {
     await expect(english).toHaveCount(0);
   });
 
+  test('subtitles: only one can be deleted at a time', async ({ page }) => {
+    await openMovie(page);
+    const dialog = await openAdmin(page, 'Untertitel verwalten', /^Untertitel von/);
+    const remove = dialog
+      .getByRole('region', { name: 'Vorhanden' })
+      .getByRole('button', { name: /löschen$/ });
+    for (const [index, label] of ['Deutsch', 'Englisch'].entries()) {
+      await dialog.getByLabel('Untertiteldatei').setInputFiles({
+        name: `${label}.srt`,
+        mimeType: 'application/x-subrip',
+        buffer: Buffer.from('1\n00:00:01,000 --> 00:00:02,000\nHello\n'),
+      });
+      await dialog.getByLabel('Sprache').nth(1).selectOption({ label });
+      await dialog.getByRole('button', { name: 'Hochladen' }).click();
+      await expect(remove).toHaveCount(index + 1);
+    }
+    // Both clicks in one go: the numbers of the rest change with the first removal.
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'DELETE') requests.push(request.url());
+    });
+    await remove.first().click();
+    await remove.last().dispatchEvent('click');
+    await expect(remove).toHaveCount(1);
+    await expect(remove).toBeEnabled();
+    expect(requests).toHaveLength(1);
+  });
+
+  test('selecting text past the edge keeps the dialog open @desktop-only', async ({ page }) => {
+    await openMovie(page);
+    const dialog = await openAdmin(page, 'Metadaten bearbeiten', /^Metadaten von/);
+    const title = await dialog.getByLabel('Titel', { exact: true }).boundingBox();
+    const frame = await dialog.boundingBox();
+    if (!title || !frame) throw new Error('The dialog is not visible');
+    const y = title.y + title.height / 2;
+    await page.mouse.move(title.x + title.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(frame.x - 30, y, { steps: 5 });
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+    // A click that begins next to the dialog still closes it.
+    await page.mouse.click(frame.x - 30, y);
+    await expect(dialog).toBeHidden();
+  });
+
   test('refresh, and delete leaves the page', async ({ page }) => {
     await browseToMovie(page);
 

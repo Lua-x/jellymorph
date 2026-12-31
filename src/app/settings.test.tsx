@@ -60,6 +60,29 @@ describe('settings', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
+  it('keeps what another device saved meanwhile', async () => {
+    const stored = toCustomPrefs(defaultUserSettings('default'));
+    const save = (values: Record<string, string>) => {
+      mockState.setDisplayPreferences(userId, 'settings', 'jellymorph', { CustomPrefs: values });
+    };
+    save(stored);
+    const user = await openAs('/settings');
+    const group = await screen.findByRole('radiogroup', { name: 'Farbschema' }, SLOW);
+    await waitFor(() => {
+      expect(useUserSettings.getState().sync).toBe('idle');
+    }, SLOW);
+
+    save({ ...stored, 'jellymorph.theme': 'onyx', 'another.client': 'value' });
+    await user.click(within(group).getByRole('radio', { name: 'Hell' }));
+    await waitFor(() => {
+      expect(savedPrefs()).toMatchObject({
+        'jellymorph.colorScheme': 'light',
+        'jellymorph.theme': 'onyx',
+        'another.client': 'value',
+      });
+    }, SLOW);
+  });
+
   it('changes playback preferences in the Jellyfin user configuration', async () => {
     const user = await openAs('/settings');
     const toggle = await screen.findByRole(

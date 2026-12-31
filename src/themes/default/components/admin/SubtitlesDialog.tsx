@@ -113,6 +113,8 @@ export function SubtitlesDialog({ item, onClose }: { item: ItemDetail; onClose: 
                     variant="ghost"
                     icon={<Icon name="trash" />}
                     busy={busy === `delete-${String(track.index)}`}
+                    // The server numbers the rest anew after every removal.
+                    disabled={busy !== null}
                     aria-label={t('admin.subtitlesDialog.deleteTrack', { name: track.title })}
                     onClick={() => {
                       run(

@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useStore } from 'zustand';
 import { getDeviceId } from '@/api/device';
@@ -6,7 +7,9 @@ import type { CurrentUser, MediaItem } from '@/domain/types';
 import { queryKeys } from '@/hooks/query-keys';
 import { claimKeys } from '@/navigation/spatial';
 import { useActiveSession } from '@/hooks/useSession';
+import { useCurrentUser } from '@/hooks/useUser';
 import { useDeviceSettings } from '@/settings/store';
+import { useToasts } from '@/ui/toast-store';
 import { PlaybackController } from './controller';
 import { connectNativePlayer, isDesktopApp } from './desktop';
 import type { EngineFactory } from './engines';
@@ -49,6 +52,8 @@ export function usePlayer(options: UsePlayerOptions): PlayerBindings {
   const { api, session } = useActiveSession();
   const { serverId, userId } = session;
   const queryClient = useQueryClient();
+  // Keeps the user loaded for `autoplayNext` below, also after a reload and in long films.
+  useCurrentUser();
   const [store] = useState(createPlayerStore);
   const state = useStore(store);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -98,6 +103,9 @@ export function usePlayer(options: UsePlayerOptions): PlayerBindings {
           .nextEpisodeAutoplay ?? true,
       onPreferencesChange: (patch) => {
         useDeviceSettings.getState().setPlayer(patch);
+      },
+      onSubtitleError: () => {
+        useToasts.getState().show('error', i18next.t('subtitlesFailed', { ns: 'player' }));
       },
       onFinished: () => {
         callbacks.current.onClose();

@@ -4,6 +4,7 @@ import type { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/bas
 import type { ImageType } from '@jellyfin/sdk/lib/generated-client/models/image-type';
 import type { ItemFields } from '@jellyfin/sdk/lib/generated-client/models/item-fields';
 import type { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by';
+import type { ShowApiGetEpisodesRequest } from '@jellyfin/sdk/lib/generated-client/api/show-api';
 import { getFilterApi } from '@jellyfin/sdk/lib/utils/api/filter-api';
 import { getGenreApi } from '@jellyfin/sdk/lib/utils/api/genre-api';
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
@@ -122,6 +123,34 @@ export async function fetchFeatured(
   return titles;
 }
 
+/** The season a series begins with: specials (season 0) come first in Jellyfin's lists. */
+export function firstSeason(seasons: readonly Season[]): Season | undefined {
+  return seasons.find((season) => season.number !== 0) ?? seasons[0];
+}
+
+/** The first episode that has a file; a special only when there is nothing else. */
+async function fetchFirstEpisode(
+  api: Api,
+  seriesId: string,
+  query: Omit<ShowApiGetEpisodesRequest, 'seriesId'>,
+  signal?: AbortSignal,
+): Promise<MediaItem | null> {
+  const load = async (seasonId?: string) => {
+    // A few, because Jellyfin puts specials that aired before the first episode in front of it.
+    const { data } = await getShowApi(api).getEpisodes(
+      { ...query, seriesId, seasonId, isMissing: false, limit: 5 },
+      { signal },
+    );
+    return mapItems(api, data.Items);
+  };
+  for (const season of await fetchSeasons(api, seriesId, signal)) {
+    if (season.number === 0) continue;
+    const found = (await load(season.id)).find((item) => item.episode?.seasonNumber !== 0);
+    if (found) return found;
+  }
+  return (await load())[0] ?? null;
+}
+
 /** A series has no file of its own: its first episode speaks for it. Only a label, never fails. */
 async function fetchSeriesFormats(
   api: Api,
@@ -129,11 +158,8 @@ async function fetchSeriesFormats(
   signal?: AbortSignal,
 ): Promise<string[]> {
   try {
-    const { data } = await getShowApi(api).getEpisodes(
-      { seriesId, fields: ['MediaStreams'], isMissing: false, enableImages: false, limit: 1 },
-      { signal },
-    );
-    return mapItems(api, data.Items)[0]?.formats ?? [];
+    const query = { fields: ['MediaStreams' as const], enableImages: false };
+    return (await fetchFirstEpisode(api, seriesId, query, signal))?.formats ?? [];
   } catch {
     return [];
   }
@@ -558,12 +584,7 @@ export async function fetchSeriesStartEpisode(
   signal?: AbortSignal,
 ): Promise<MediaItem | null> {
   const [next] = await fetchNextUp(api, { seriesId, limit: 1, includeResumable: true }, signal);
-  if (next) return next;
-  const { data } = await getShowApi(api).getEpisodes(
-    { ...cardQuery, seriesId, limit: 1 },
-    { signal },
-  );
-  return mapItems(api, data.Items)[0] ?? null;
+  return next ?? fetchFirstEpisode(api, seriesId, cardQuery, signal);
 }
 
 /** The first local trailer of an item, or null. */
