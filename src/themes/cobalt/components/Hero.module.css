@@ -5,7 +5,7 @@
   /* minmax(0, 1fr): otherwise the filmstrip's full width sets the column, and text overflows. */
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
-  min-height: clamp(30rem, 46cqi, 72vh);
+  min-height: clamp(30rem, 46cqi, 80vh);
   margin: calc((var(--cb-nav-height) + var(--overscan-y) + 1.5rem) * -1)
     calc(var(--page-gutter) * -1) 0;
   overflow: hidden;

@@ -2,6 +2,14 @@
 
 All notable changes to Jellymorph. Versions follow [Semantic Versioning](https://semver.org/). The release notes on GitHub are also generated automatically from the commits.
 
+## 1.11.1 – 2026-12-31
+
+The interface is as large as in 1.8.0 again.
+
+### Changed
+
+- **Sizes back to 1.8.0 in every theme:** 1.9.0 had made everything smaller to fit more titles on large screens. Text, buttons and pictures grow with the window again from 1920 pixels on, rows show fewer and larger cards, and the title stages are as high as before. The calmer look of Glass, the format labels and the recommendations stay.
+
 ## 1.11.0 – 2026-12-31
 
 A home page that comes down to what to watch next, with recommendations that learn from you.

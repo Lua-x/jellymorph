@@ -52,14 +52,13 @@
 }
 
 .select {
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0 2.5rem 0 1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background: var(--color-surface-raised);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.875rem;
   font-weight: 600;
   appearance: none;
   cursor: pointer;
@@ -230,12 +229,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: 1.25rem;
-}
-
-@media (min-width: 100rem) {
-  .skeletonGrid {
-    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  }
 }
 
 .jump {

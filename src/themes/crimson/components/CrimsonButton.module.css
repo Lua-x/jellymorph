@@ -98,13 +98,13 @@
 }
 
 .lg {
-  min-height: 2.875rem;
-  padding: 0 1.5rem 0 1.25rem;
-  font-size: 1rem;
+  min-height: 3.25rem;
+  padding: 0 2rem 0 1.5rem;
+  font-size: 1.1875rem;
 }
 
 .lg.round {
-  width: 2.875rem;
+  width: 3.25rem;
   padding: 0;
 }
 

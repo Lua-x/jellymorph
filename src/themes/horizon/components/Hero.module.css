@@ -15,7 +15,7 @@
 
 .viewport {
   position: relative;
-  height: clamp(22rem, 40vw, min(44rem, 62vh));
+  height: clamp(22rem, 40vw, 44rem);
   overflow: hidden;
   isolation: isolate;
 }

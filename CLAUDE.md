@@ -203,7 +203,7 @@ On start, the container writes `config.js` (`window.__APP_CONFIG__`). The app re
 - Mouse, touch, keyboard and remote control (arrows, Enter, Back)
 - Every interactive element is focusable. The focus state is at least as clear as the hover state – in every theme: focus = hover.
 - Responsive: phones from 360 px, tablet, desktop, TV in 1080p and 4K (10-foot UI with larger type and an overscan margin)
-- Compact on desktops (since 2026-12-30): a larger window shows more titles, not larger ones, and the first row shows below the title stage
+- Sizes grow with the window from 1920 px on, in every theme (user decision 2026-12-31: the compact sizes of 1.9.0, more and smaller titles instead, were taken back)
 - Installable as a PWA (manifest, icons; no offline caching of media)
 - Pictures always with a BlurHash placeholder from Jellyfin
 
@@ -246,10 +246,10 @@ Model: Netflix
 Model: Apple TV
 
 - A centered pill-shaped tab bar at the top with a blurred background
-- Hero carousel over the full width and about three quarters of the window's height, with automatic change and a page indicator
+- Full-screen hero carousel with automatic change and a page indicator
 - tvOS focus effect: the card lifts, a slight 3D tilt towards the pointer, light reflection
-- Frosted glass surfaces (`backdrop-filter`), clear spacing, moderate radii, calm spring animations; compact and restrained (user request 2026-12-30, before that full-screen with large radii)
-- Detail page: a stage over the full width with a gradient, title logo instead of text, glass buttons
+- Frosted glass surfaces (`backdrop-filter`), lots of white space, moderate radii, calm spring animations; restrained (user request 2026-12-30)
+- Detail page: full-screen backdrop with a gradient, title logo instead of text, glass buttons
 - Light and dark mode; font e.g. Inter
 
 ### horizon – "Horizon"
@@ -377,7 +377,7 @@ From here on: phase n → next minor version (1.x.0), bug fixes as a patch (1.x.
 - [x] Phase 18 – Theme moon (§6) → v1.6.0 _(done 2026-10-26, renamed from "Moonshot" and approved 2026-10-30)_
 - [x] Phase 19 – Desktop apps for Windows, macOS and Linux: the web app in a Qt shell, playback through mpv, installers for all three systems → v1.7.0. Plan in docs/desktop.md _(plan approved 2026-12-10, done 2026-12-12: 19.1 shell, 19.2 mpv playback, 19.3 installers, 19.4 polish; the Windows app tried locally, the macOS and Linux apps are first built in the release run; published with 1.8.0)_
 - [x] Phase 20 – Picker wheel (§5): a page that draws a random title from the chosen libraries, in every theme → v1.8.0 _(user request and done 2026-12-23; the user asked for the release on GitHub the same day)_
-- [x] Phase 21 – Compact look and format labels (§5): sizes in every theme, Glass more restrained, labels such as Dolby Vision and Dolby Atmos on the title stage and the detail pages → v1.9.0 _(user request and done 2026-12-30, released with 1.10.0)_
+- [x] Phase 21 – Compact look and format labels (§5): sizes in every theme, Glass more restrained, labels such as Dolby Vision and Dolby Atmos on the title stage and the detail pages → v1.9.0 _(user request and done 2026-12-30, released with 1.10.0; the smaller sizes were taken back in 1.11.1)_
 - [x] Phase 22 – Logos for the format labels (§5): administrators choose files of their own, which take the place of the text for everybody and in every theme → v1.10.0 _(user request and done 2026-12-31, released on GitHub on the user's OK the same day)_
 - [x] Phase 23 – A home page about what to watch next (§5): recommendations from the user's own library, thumbs up and down, fewer areas from the start, the drawn title's picture behind the picker wheel → v1.11.0 _(user request and done 2026-12-31, released on GitHub on the user's word the same day)_
 
@@ -639,7 +639,10 @@ Claude Code records important architecture decisions and deviations here, with r
   - **The picture behind the wheel** is one fixed layer in Classic's `PickerPage` for every theme, at 35 % and calmer behind the texts on the left, so everything keeps 4.5:1 even over a white picture (measured in every theme). It fades out while the wheel turns, so it does not give the result away.
   - **Found while testing:** axe does not know the browser's top layer and took the bar at the bottom of phones for the one in front of the edit menu; the test now moves the menu away from it. The specs that look at every home area start with an old default for everybody (`everyHomeArea` in `e2e/fixtures.ts`).
   - **Tests:** `e2e/recommendations.spec.ts` (desktop and mobile: the areas of every theme, thumbs with axe, nothing twice and nothing watched, a thumbs down with its effect and back), the picture in `e2e/picker.spec.ts`, switching areas on in `e2e/layout.spec.ts`, unit tests for the recommendations and the arrangement.
-  - **On GitHub the same day** as `v1.11.0`, on the user's word ("push and set the tag when you are done"), so Claude sets this tag as well. It also brings the Mac app that 1.10.0 lacks: GitHub had no free Mac during that run.
+  - **On GitHub the same day** as `v1.11.0`, on the user's word ("push and set the tag when you are done"), so Claude sets this tag as well. Like 1.10.0 it lacks the Mac app: GitHub had no free Mac during the run of the tag, although the run of `main` half an hour before had built it.
+- **2026-12-31 – 1.11.1, sizes back to 1.8.0** (user decision: "we are rowing back on the size of the UI"): the compact sizes of phase 21 are gone in every theme, also from the root font size (`clamp(16px, 100vw / 120, 32px)`), so at 2560 px everything is a third larger again. Eight themes got exactly their old size rules back.
+  - **Glass** keeps the calmer look of phase 21 (bar, quiet tabs, moderate corners, lift, facts without dots, shades) with the old measures of type, buttons, cards, spacing and stages. Its stages fill the window again, so the first row starts below the fold as in 1.8.0. The shade under the bar follows `--gl-nav-height` instead of a fixed height.
+  - Format labels, format logos, thumbs and recommendations came after 1.8.0 and simply grow with the root font size.
 - **2026-10-07 – MSW 3 through the Vite plugin `msw/vite` in `worker-only` mode.** It serves `mockServiceWorker.js` in the dev server and puts it into `dist/` on build. The file is therefore not in the repo and always matches the installed MSW version. It is started through the stable `setupWorker` API, not the experimental `virtual:msw`.
 
 - **2026-10-07 – SDK 1.0.0 despite the minimum version 10.10.** `@jellyfin/sdk` 1.0.0 is generated against the OpenAPI of Jellyfin 12.0 (classes renamed, e.g. `ItemsApi` → `LibraryApi`, `PlaystateApi` → `SessionApi`). A comparison of all endpoint paths with SDK 0.11.0 (= Jellyfin 10.10) shows: every path the client needs exists unchanged in 10.10. The SDK's `MINIMUM_VERSION` is still 10.10.0. Details: docs/architecture.md §1.2.

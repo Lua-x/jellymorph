@@ -679,7 +679,7 @@ Themes can also come from the container's folder `/custom/themes/<id>`, built wi
 - **Back:** a central back stack. Esc, Backspace (outside input fields), browser back and the back key of TV remotes (e.g. `GoBack`/`BrowserBack`, webOS 461, Tizen 10009) first close an overlay/modal, then `history.back()`.
 - **Input fields:** ←/→ move the cursor. Only at the start or end of the text does the focus leave the field.
 - **TV mode** (`data-device="tv"`): automatic through a user agent heuristic or fixed by setting (Auto/Desktop/TV). The font size scales with the width (1920 px → 24 px rem, 3840 px → 48 px), an overscan margin of 0–5 % by setting (default 3 %), no hover requirement, larger focus rings.
-- **Large desktop windows:** 16 px rem up to 2560 px wide, then growing to 24 px at 3840 px, so that 3840×2160 at DPR 1 does not look tiny. A larger window shows more titles instead of larger ones (since 1.9; before, everything grew from 1920 px on and a 2560 px window looked like a zoomed 1920 px one).
+- **Large desktop windows:** 16 px rem up to 1920 px wide, then growing with the window to 32 px at 3840 px, so a larger window shows the same page larger and 3840×2160 at DPR 1 does not look tiny. (1.9.0 to 1.11.0 kept 16 px up to 2560 px and showed more titles instead.)
 - **Page changes:** the focus jumps to the heading (keyboard/screen reader) or to the first sensible element (TV). The page title and a live region announce the change.
 
 ### 8.1 Implementation in phase 4 **[Decision]**

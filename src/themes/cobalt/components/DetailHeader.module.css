@@ -3,7 +3,7 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: clamp(30rem, 46vw, min(52rem, 74vh));
+  min-height: clamp(30rem, 46vw, 52rem);
   margin: calc((var(--cb-nav-height) + var(--overscan-y) + 1.5rem) * -1)
     calc(var(--page-gutter) * -1) 0;
   overflow: hidden;

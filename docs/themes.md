@@ -156,11 +156,7 @@ All values are CSS custom properties under the theme scope. Theme CSS stays in t
 
 **Theme-neutral sizes** live in `src/app/base.css` and apply to every theme: `--page-gutter` (page margin including TV overscan), `--overscan-x`/`--overscan-y`, z-index levels, safe area.
 
-**Sizes:** `rem` is 16 px in windows up to 2560 px wide and grows to 24 px at 3840 px, so a larger window shows more titles instead of larger ones. Only TV mode scales with the screen (§6). `rem` in a media query always counts 16 px, whatever the root font size is. The bundled themes keep to this:
-
-- A stage takes 50–80 % of the window's height (a limit in `vh`), so the first row shows below it.
-- Rows show more cards from `140rem`, except on TVs (`@media (min-width: 140rem) { :global(html:not([data-device='tv'])) .row { … } }`).
-- Buttons are 2.5 rem high, the main action of a page 2.75 to 2.875 rem.
+**Sizes:** `rem` is 16 px in windows up to 1920 px wide and grows with the window to 32 px at 3840 px, so a layout in `rem` keeps its proportions on large screens. TV mode scales with the screen too, half as large again (§6). `rem` in a media query always counts 16 px, whatever the root font size is. In the bundled themes, buttons are 2.75 rem high and the main action of a page 3.25 rem.
 
 **Shared CSS building blocks:** whoever takes over classes of a shared module through `composes` (e.g. frames with corner marks) should read their base values as `var(--name, default)` and set positioning with `:where()`. Otherwise the load order of the CSS files decides whether the component gets its own values through.
 
@@ -278,7 +274,7 @@ For `Hero`, `Row` and `MediaCard` this means:
 - [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run check:bundle` without errors; theme chunk below 80 KB JS gzip
 - [ ] Loading, empty and error states on every page
 - [ ] `npm run test:e2e` green, including the axe check in every color scheme; add the new theme to `e2e/accessibility.spec.ts` (checks every page, including the ones taken over from Classic)
-- [ ] `npm run shots`: 1920×1080, 3840×2160, 1280×800, 390×844 looked at; TV mode 1080p and 4K; the first row shows below the stage
+- [ ] `npm run shots`: 1920×1080, 3840×2160, 1280×800, 390×844 looked at; TV mode 1080p and 4K
 - [ ] Every page usable with arrow keys, Enter and Back only; focus = hover
 - [ ] Reduced motion checked; effects only over pictures and headings, never over body text
 - [ ] `npm run previews` run, preview pictures checked in; README pictures via `npm run readme-shots` (entry in `e2e/readme.spec.ts`)

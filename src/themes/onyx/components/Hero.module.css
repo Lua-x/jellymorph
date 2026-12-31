@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
-  min-height: clamp(30rem, 76vh, 62rem);
+  min-height: clamp(30rem, 80vh, 62rem);
   margin: calc(var(--ox-main-top) * -1) calc(var(--page-gutter) * -1) 0;
   overflow: hidden;
   isolation: isolate;
@@ -121,14 +121,14 @@
 }
 
 .logo {
-  width: min(28rem, 92%);
-  height: clamp(5rem, 12vw, 9.5rem);
+  width: min(32rem, 92%);
+  height: clamp(5rem, 12vw, 12rem);
   margin: 0;
 }
 
 .title {
   margin: 0;
-  font-size: clamp(2.5rem, 1.4rem + 3.4vw, 4rem);
+  font-size: clamp(2.5rem, 1.4rem + 3.4vw, 5rem);
   font-stretch: 88%;
   font-weight: 700;
   letter-spacing: -0.03em;

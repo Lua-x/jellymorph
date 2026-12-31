@@ -259,11 +259,6 @@ test('the light scheme keeps the glass readable and accessible @desktop-only', a
   await expectNoA11yViolations(page);
 });
 
-test('the first shelf shows below the stage @desktop-only', async ({ page }) => {
-  await useGlass(page);
-  await expect(cards(page, 'Weiterschauen').first()).toBeInViewport({ ratio: 0.4 });
-});
-
 test('arrow keys reach the shelves; focus looks like hover @desktop-only', async ({ page }) => {
   await useGlass(page);
   await expect(cards(page, 'Weiterschauen').first()).toBeVisible();
